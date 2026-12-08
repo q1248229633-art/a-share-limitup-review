@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A股涨停复盘七段 v2.1 网页版：市场结构、主线、全池资金封板、龙虎、次日复核、技术深度与优选三只。">
+  <title>A股涨停复盘 · 2026-12-08</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">涨</span>
+        <div>
+          <p class="brand-title">A股涨停复盘</p>
+          <p class="brand-sub" id="brand-date">七段 v2.1</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="章节导航">
+        <a href="#overview">概览</a>
+        <a href="#themes">主线</a>
+        <a href="#pool">涨停池</a>
+        <a href="#lhb">龙虎</a>
+        <a href="#prev">复核</a>
+        <a href="#tech">技术</a>
+        <a href="#picks">优选</a>
+      </nav>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
+        <span aria-hidden="true">◐</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- §1 -->
+    <section id="overview" class="section" aria-labelledby="h-overview">
+      <div class="section-head">
+        <p class="eyebrow">§1 · MARKET STRUCTURE</p>
+        <h1 id="h-overview">市场结构与盘面概览</h1>
+      </div>
+      <div class="structure-banner" id="structure-banner"></div>
+      <h2 class="sr-only">盘面指标</h2>
+      <div class="metric-grid" id="metric-grid"></div>
+      <details class="notes">
+        <summary>口径说明与数据缺口</summary>
+        <div id="footnotes"></div>
+      </details>
+    </section>
+
+    <!-- §2 -->
+    <section id="themes" class="section" aria-labelledby="h-themes">
+      <div class="section-head">
+        <p class="eyebrow">§2 · MAIN LINES</p>
+        <h2 id="h-themes">主线表</h2>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="主线表，可横向滚动">
+        <table class="data-table" id="theme-table">
+          <caption class="sr-only">当日涨停主线、家数、代表股、驱动与证伪</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §3 -->
+    <section id="pool" class="section" aria-labelledby="h-pool">
+      <div class="section-head">
+        <p class="eyebrow">§3 · LIMIT-UP POOL</p>
+        <h2 id="h-pool">涨停池总表</h2>
+        <p class="section-desc">全部涨停股按连板降序、同板按 3 日资金累计降序。点击任意行查看公告与催化细节。</p>
+      </div>
+
+      <div class="toolbar" role="search">
+        <label class="search-box">
+          <span class="sr-only">搜索代码或名称</span>
+          <span aria-hidden="true">⌕</span>
+          <input id="pool-search" type="search" placeholder="搜索代码 / 名称 / 板块" autocomplete="off">
+        </label>
+        <div class="chip-group" id="board-filters" role="group" aria-label="按连板数筛选">
+          <span class="chip-label">板数</span>
+        </div>
+        <div class="chip-group" id="shape-filters" role="group" aria-label="按资金形态筛选">
+          <span class="chip-label">资金形态</span>
+        </div>
+        <div class="chip-group" id="conf-filters" role="group" aria-label="按确认度筛选">
+          <span class="chip-label">确认度</span>
+        </div>
+      </div>
+
+      <p class="result-count" id="pool-count" aria-live="polite"></p>
+
+      <div class="table-scroll table-tall" tabindex="0" role="region" aria-label="涨停池总表，可横向滚动">
+        <table class="data-table numeric" id="pool-table">
+          <caption class="sr-only">当日涨停池全名单，含资金、封板、公告与确认度</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-note">资金单位：亿元；封单单位：万元；流通市值单位：亿元。3 日涨幅仅深度子集可自算，其余标「未核实」。</p>
+    </section>
+
+    <!-- §4 -->
+    <section id="lhb" class="section" aria-labelledby="h-lhb">
+      <div class="section-head">
+        <p class="eyebrow">§4 · DRAGON-TIGER LIST</p>
+        <h2 id="h-lhb">涨停池龙虎榜</h2>
+        <p class="section-desc">仅统计当日涨停池内上榜标的。</p>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="龙虎榜表，可横向滚动">
+        <table class="data-table numeric" id="lhb-table">
+          <caption class="sr-only">涨停池内龙虎榜买卖金额与席位结构</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §5 -->
+    <section id="prev" class="section" aria-labelledby="h-prev">
+      <div class="section-head">
+        <p class="eyebrow">§5 · NEXT-DAY REVIEW</p>
+        <h2 id="h-prev">上一交易日涨停池 · 次日收盘复核</h2>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="次日收盘复核表，可横向滚动">
+        <table class="data-table numeric" id="prev-table">
+          <caption class="sr-only">上一交易日涨停股在今日的收盘表现</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §6 -->
+    <section id="tech" class="section" aria-labelledby="h-tech">
+      <div class="section-head">
+        <p class="eyebrow">§6 · TECHNICAL DEPTH</p>
+        <h2 id="h-tech">技术形态深度</h2>
+        <p class="section-desc">连板股、封成质量较差者与各主线代表。每只含五段固定结构与次日可执行建议。</p>
+      </div>
+      <div class="tech-grid" id="tech-grid"></div>
+    </section>
+
+    <!-- §7 -->
+    <section id="picks" class="section" aria-labelledby="h-picks">
+      <div class="section-head">
+        <p class="eyebrow">§7 · TOP THREE</p>
+        <h2 id="h-picks">优选三只与操作建议</h2>
+      </div>
+      <div class="pick-intro" id="pick-intro"></div>
+      <div class="pick-grid" id="pick-grid"></div>
+      <div class="pick-summary" id="pick-summary"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p id="footer-note">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</p>
+  </footer>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" hidden>
+    <div class="drawer-head">
+      <div>
+        <p class="eyebrow" id="drawer-code"></p>
+        <h2 id="drawer-title"></h2>
+      </div>
+      <button class="icon-btn" id="drawer-close" type="button" aria-label="关闭详情">×</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

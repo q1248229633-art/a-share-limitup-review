@@ -4,6 +4,25 @@
 
 核心纪律：**主口径统一 iFinD；不编造、不承诺收益、不写精确情景概率；证据必须可点击；§6 给可执行但可证伪的次日观察，§7 只选三只并写清前提与失效条件。**
 
+## 网页版
+
+`web/` 提供把七段报告转成可筛选、可下钻的响应式单页阅读器（纯静态，无构建、无后端）：
+
+- `web/index.html` — 七段锚点导航页面
+- `web/styles.css` — 设计 token、移动优先响应式、深浅色主题
+- `web/app.js` — 全池搜索/筛选/排序、个股详情抽屉、技术卡折叠、主题切换
+- `web/data.js` — 由 `web/build_web_data.py` 从复盘数据生成
+- `web/DESIGN.md` — 设计系统与 WCAG 2.2 AA 检查清单
+
+直接用浏览器打开 `web/index.html` 即可预览；换交易日时重新运行数据生成脚本：
+
+```bash
+python web/build_web_data.py --date 2026-12-08 \
+  --data-dir <复盘数据目录> \
+  --report examples/2026-12-08/涨停复盘_七段v21_2026-12-08.md \
+  --config examples/2026-12-08/config.json
+```
+
 ## 示例
 
 `examples/2026-12-08/` 是一份完整实盘样例：
@@ -72,6 +91,10 @@ a-share-limitup-review/
 │   ├── calc_tech.py             # 自算技术指标
 │   ├── build_report.py          # 七段报告组装器
 │   └── validate_report.py       # 发稿前结构合规自检
+├── web/                         # 网页版阅读器（静态站）
+│   ├── index.html / styles.css / app.js / data.js
+│   ├── build_web_data.py        # 网页数据生成脚本
+│   └── DESIGN.md                # 设计系统与无障碍清单
 └── examples/2026-12-08/         # 实盘配置与成品报告
 ```
 
