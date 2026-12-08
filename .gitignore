@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+config.local.json
+*.token
+*.secret
+.DS_Store
+Thumbs.db
+v21_ascii.md
+*.tmp

@@ -1,0 +1,88 @@
+# A股涨停复盘 · 七段 v2.1 Skill
+
+把交易日收盘后的涨停池、资金流、封板结构、龙虎榜、公告与日线技术数据，汇总成一份固定七段的 Markdown 复盘稿。面向 WorkBuddy Agent 使用，也可作为独立脚本流水线参考。
+
+核心纪律：**主口径统一 iFinD；不编造、不承诺收益、不写精确情景概率；证据必须可点击；§6 给可执行但可证伪的次日观察，§7 只选三只并写清前提与失效条件。**
+
+## 示例
+
+`examples/2026-12-08/` 是一份完整实盘样例：
+
+- `config.json` — 当日配置（市场概览、媒体链接、主线表、优选三只）
+- `涨停复盘_七段v21_2026-12-08.md` — 成品报告（791 行，110 只全池 + 28 只技术深度 + 3 只优选）
+
+## 安装
+
+```bash
+# 复制到用户级 skill 目录
+cp -r a-share-limitup-review ~/.workbuddy/skills/
+```
+
+依赖：
+
+1. WorkBuddy 的 `ifind-finance-data` skill，且其 `config/mcp_config.json` 已配置有效授权（令牌不要提交到仓库）。
+2. Python 3、Node.js。
+3. 东方财富公开接口作补充；连接不稳定时按契约标「未核实」。
+
+## 使用
+
+触发语示例：「帮我做今天的涨停复盘」「按七段提示词生成今日复盘」「从涨停池挑三只给次日操作建议」。
+
+手工流水线：
+
+```bash
+# 1. 抓深度标的日线收盘价（iFinD，每批 2 只分两段，单次上限 100 行）
+node scripts/fetch_klines.js --date 20261208 --data-dir <dir> --ifind-root ~/.workbuddy/skills/ifind-finance-data
+
+# 2. 自算 MA5/10/20/60、阶段高低点、区间涨幅（自动剔除周末重复值）
+python scripts/calc_tech.py --date 20261208 --data-dir <dir>
+
+# 3. 按当日数据填写 config.json（格式见 examples/2026-12-08/config.json）
+
+# 4. 生成报告
+python scripts/build_report.py --date 2026-12-08 --data-dir <dir> --config config.json --output report.md
+
+# 5. 发稿前自检
+python scripts/validate_report.py --file report.md
+```
+
+## 输出结构
+
+| 章节 | 内容 |
+| --- | --- |
+| §1 | 市场结构与盘面概览（可证伪结构判断 + 盘面表 + 口径脚注） |
+| §2 | 主线表（家数、代表股、驱动、确认度、证伪） |
+| §3 | 涨停池总表（全池资金/封板/深度摘要合并为一张主表） |
+| §4 | 涨停池内龙虎榜（席位结构折叠、机构派发识别） |
+| §5 | 上一交易日涨停池次日收盘复核 |
+| §6 | 技术形态深度（DEEP_TECH 28 只左右，每只 15–25 行，含五要素可执行建议） |
+| §7 | 优选三只（入选理由、风险、操作条件、核对清单、总评） |
+
+## 目录
+
+```
+a-share-limitup-review/
+├── SKILL.md                     # 触发条件、工作流、口径与合规红线
+├── references/
+│   ├── prompt-v21.md            # 七段 v2.1 完整提示词与自检清单
+│   ├── data-contract.md         # JSON 契约、接口、单位换算、config 格式
+│   └── pitfalls.md              # 已验证接口陷阱与处理方式
+├── scripts/
+│   ├── fetch_klines.js          # iFinD 批量日线收盘价
+│   ├── calc_tech.py             # 自算技术指标
+│   ├── build_report.py          # 七段报告组装器
+│   └── validate_report.py       # 发稿前结构合规自检
+└── examples/2026-12-08/         # 实盘配置与成品报告
+```
+
+## 为什么自算均线
+
+iFinD 查询 MA5/MA10/MA20/MA60 时返回多张表，表头统一为「MA简单移动平均」且顺序不稳定，按查询顺序对应周期会生成错值（曾出现 MA5 低于 MA10）。因此改为抓取日线收盘价自行计算，并过滤接口夹带的周末重复值。详见 `references/pitfalls.md`。
+
+## 免责声明
+
+以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。
+
+## License
+
+MIT
