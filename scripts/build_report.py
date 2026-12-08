@@ -29,7 +29,9 @@ def load_dated(prefix, suffix, default=None):
             return load(fn)
     return default if default is not None else {}
 
-pool = load('pipeline_pool.json', [])
+pool = load_dated('pipeline_pool_', '', [])
+if not pool:
+    pool = load('pipeline_pool.json', [])
 funds = load_dated('pipeline_funds_', '', {})
 seals = load_dated('pipeline_seal_', '', {})
 lhb = load_dated('t', '_lhb', [])
@@ -39,8 +41,14 @@ annsum = load('pipeline_ann_summary.json', {})
 meta = load('pipeline_meta.json', {})
 tech = load_dated('tech_', '', {})
 tc = load_dated('tech_calc_', '', {})
-deep_list = load('deep_tech_list.json', [])
+deep_list = load_dated('deep_tech_', '', [])
+if not deep_list:
+    deep_list = load('deep_tech_list.json', [])
 nd = load_dated('next_day_', '', [])
+# §5 复核标的 = 上一交易日涨停池；当日快照存的是「本日池在次日」的表现，
+# 故本报告的复核数据取自「上一交易日日期」命名的文件
+if not nd and PREV:
+    nd = load('next_day_' + PREV.replace('-', '') + '.json', []) or load('next_day_' + PREV.replace('-', '')[4:] + '.json', [])
 zt08 = load_dated('zt_', '', {}).get('pool', [])
 zt07 = {}
 _prev = PREV.replace('-', '') if PREV else '20261207'
@@ -53,6 +61,12 @@ b07 = {}
 for x in zt07:
     if x['c'] not in b07 or x['fund'] > b07[x['c']]['fund']:
         b07[x['c']] = x
+# 上一交易日涨停池文件缺失时（如历史回补），直接用复核数据本身作为池
+if not b07 and nd:
+    for r in nd:
+        c = str(r.get('证券代码', ''))[:6]
+        if len(c) == 6:
+            b07[c] = {'c': c, 'n': r.get('证券简称', c), 'lbc': '未核实'}
 codes = {x['code'] for x in pool}
 info = {x['code']: x for x in pool}
 name = {x['code']: x['name'] for x in pool}
@@ -284,7 +298,7 @@ for c in sorted(b07):
     chg = float(r['涨跌幅'])
     state = '连板' if chg >= 9.8 else ('跌超5%' if chg <= -5 else '断板')
     note = '晋级成功' if chg >= 9.8 else ('高开回落' if chg > 0 else '资金兑现')
-    a('| ' + ' | '.join([c, b07[c]['n'], str(b07[c]['lbc']), ('%+.2f' % chg), state, note]) + ' |')
+    a('| ' + ' | '.join([c, b07[c]['n'], str(b07[c].get('lbc', '未核实')), ('%+.2f' % chg), state, note]) + ' |')
 a('')
 
 # ============ §6 ============

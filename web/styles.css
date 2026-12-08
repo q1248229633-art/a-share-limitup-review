@@ -29,7 +29,7 @@
 }
 
 * { box-sizing:border-box; }
-html { scroll-behavior:smooth; scroll-padding-top:88px; }
+html { scroll-behavior:smooth; scroll-padding-top:132px; }
 body {
   margin:0; background:var(--bg); color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
@@ -165,6 +165,45 @@ main { max-width:1200px; margin:0 auto; padding:0 16px 64px; }
 .result-count { font-size:13px; color:var(--text-2); margin:0 0 8px; }
 .table-note { font-size:12px; color:var(--text-3); margin-top:8px; }
 
+/* 时间轴 */
+.timeline-bar { border-top:1px solid var(--border); background:var(--surface-2); }
+.timeline-inner {
+  max-width:1200px; margin:0 auto; padding:8px 16px;
+  display:flex; align-items:center; gap:12px;
+}
+.timeline-label { font-size:12px; color:var(--text-3); white-space:nowrap; flex-shrink:0; }
+.timeline {
+  display:flex; gap:6px; overflow-x:auto; padding:2px 0 4px;
+  scrollbar-width:thin; flex:1;
+}
+.timeline::-webkit-scrollbar { height:6px; }
+.timeline::-webkit-scrollbar-thumb { background:var(--border-strong); border-radius:3px; }
+.tl-item {
+  flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:1px;
+  padding:5px 10px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text-2); cursor:pointer;
+  transition:transform .2s ease-out,border-color .2s,background .2s;
+}
+.tl-item:hover { transform:translateY(-1px); border-color:var(--accent); }
+.tl-date { font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.tl-weekday { font-size:10px; color:var(--text-3); }
+.tl-item[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+.tl-item[aria-selected="true"] .tl-weekday { color:rgba(255,255,255,.85); }
+.timeline-empty { font-size:12px; color:var(--text-3); padding:4px 0; }
+
+/* 载入指示 */
+.loading {
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:80;
+  display:flex; align-items:center; gap:10px; padding:10px 18px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-lg);
+  font-size:13px; color:var(--text-2);
+}
+.spinner {
+  width:14px; height:14px; border-radius:50%; border:2px solid var(--border-strong);
+  border-top-color:var(--accent); animation:spin .8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
 /* 抽屉 */
 .drawer-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:60; }
 .drawer {
@@ -246,4 +285,5 @@ main { max-width:1200px; margin:0 auto; padding:0 16px 64px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+  .spinner { animation:none; border-top-color:var(--accent); }
 }

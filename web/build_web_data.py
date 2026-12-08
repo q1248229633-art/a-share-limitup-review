@@ -8,6 +8,8 @@ ap.add_argument('--data-dir', required=True)
 ap.add_argument('--report', required=True)
 ap.add_argument('--config', required=True)
 ap.add_argument('--output', default='')
+ap.add_argument('--mode', choices=['single', 'registry'], default='single',
+                help='single=单日独立文件；registry=写入全局快照仓库（多日回溯用）')
 args = ap.parse_args()
 
 P = args.data_dir.rstrip('/\\') + '/'
@@ -25,7 +27,9 @@ def load_dated(prefix, suffix, default=None):
         if os.path.exists(P + fn): return load(fn)
     return default if default is not None else {}
 
-pool = load('pipeline_pool.json', [])
+pool = load_dated('pipeline_pool_', '', [])
+if not pool:
+    pool = load('pipeline_pool.json', [])
 funds = load_dated('pipeline_funds_', '', {})
 seals = load_dated('pipeline_seal_', '', {})
 lhb = load_dated('t', '_lhb', [])
@@ -189,6 +193,13 @@ payload = {
                  'summary': cfg.get('section7', {}).get('summary', '')},
 }
 out = args.output or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data.js')
+blob = json.dumps(payload, ensure_ascii=False, indent=2)
+if args.mode == 'registry':
+    # 多日快照：挂到全局仓库，网页按需加载并合并
+    body = ('window.REVIEW_STORE = window.REVIEW_STORE || {};\n'
+            'window.REVIEW_STORE[' + json.dumps(args.date) + '] = ' + blob + ';\n')
+else:
+    body = 'window.REVIEW_DATA = ' + blob + ';\n'
 with open(out, 'w', encoding='utf-8') as f:
-    f.write('window.REVIEW_DATA = ' + json.dumps(payload, ensure_ascii=False, indent=2) + ';\n')
+    f.write(body)
 print('SAVED', out, 'pool=', len(rows), 'lhb=', len(lhb_rows), 'prev=', len(prev_rows), 'tech=', len(tech_rows))

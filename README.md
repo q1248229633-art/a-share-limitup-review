@@ -8,20 +8,34 @@
 
 `web/` 提供把七段报告转成可筛选、可下钻的响应式单页阅读器（纯静态，无构建、无后端）：
 
-- `web/index.html` — 七段锚点导航页面
+- `web/index.html` — 七段锚点导航 + 交易日时间轴
 - `web/styles.css` — 设计 token、移动优先响应式、深浅色主题
-- `web/app.js` — 全池搜索/筛选/排序、个股详情抽屉、技术卡折叠、主题切换
-- `web/data.js` — 由 `web/build_web_data.py` 从复盘数据生成
+- `web/app.js` — 全池搜索/筛选/排序、个股详情抽屉、技术卡折叠、时间轴切换、主题切换
+- `web/data/manifest.js` — 快照索引（列出可用交易日）
+- `web/data/daily/<日期>.js` — 每个交易日一份完整快照
 - `web/DESIGN.md` — 设计系统与 WCAG 2.2 AA 检查清单
 
-直接用浏览器打开 `web/index.html` 即可预览；换交易日时重新运行数据生成脚本：
+直接用浏览器打开 `web/index.html` 即可预览。
+
+### 快照归档与 15 日滚动窗口
+
+数据每天取一次、落盘成快照，网页只读快照，**因此 iFinD 调用量恒定为每天一次**。
 
 ```bash
-python web/build_web_data.py --date 2026-12-08 \
+# 生成当日快照 + 更新索引 + 自动淘汰超出 15 个交易日的旧快照
+python scripts/archive_snapshot.py --date 2026-12-08 \
   --data-dir <复盘数据目录> \
   --report examples/2026-12-08/涨停复盘_七段v21_2026-12-08.md \
-  --config examples/2026-12-08/config.json
+  --config examples/2026-12-08/config.json \
+  --web-dir web --keep 15
 ```
+
+规则：
+
+- 快照存为 `.js`（非 `.json`）——纯静态站以 `file://` 打开时 `fetch` 本地文件会被浏览器拦截，动态插入 `<script>` 标签则可正常加载。
+- 快照挂到 `window.REVIEW_STORE[日期]`，前端按需加载，切换日期不重复请求数据源。
+- 淘汰以 **daily 目录的实际文件**为准，manifest 仅作索引；manifest 丢失或重置不会产生孤儿文件。
+- 保留窗口按**交易日**计：每日归档时插入新的一天，自动删除最旧的一天。
 
 ## 示例
 
@@ -88,14 +102,24 @@ a-share-limitup-review/
 │   └── pitfalls.md              # 已验证接口陷阱与处理方式
 ├── scripts/
 │   ├── fetch_klines.js          # iFinD 批量日线收盘价
+│   ├── fetch_tech_fields.js     # iFinD 批量技术字段（按列名匹配表头）
+│   ├── fetch_prev_pool_review.js# 取上一交易日涨停池在今日的收盘表现
 │   ├── calc_tech.py             # 自算技术指标
 │   ├── build_report.py          # 七段报告组装器
-│   └── validate_report.py       # 发稿前结构合规自检
+│   ├── validate_report.py       # 发稿前结构合规自检
+│   ├── build_deep_list.py       # 生成 DEEP_TECH 名单
+│   ├── archive_snapshot.py      # 快照归档 + 15 日滚动淘汰
+│   ├── backfill_snapshot.py     # 旧格式历史数据适配为 pipeline 格式
+│   └── backfill_from_old_report.py # 从旧版报告提取 config
 ├── web/                         # 网页版阅读器（静态站）
-│   ├── index.html / styles.css / app.js / data.js
+│   ├── index.html / styles.css / app.js
+│   ├── data/manifest.js         # 快照索引
+│   ├── data/daily/<日期>.js     # 每日快照
 │   ├── build_web_data.py        # 网页数据生成脚本
 │   └── DESIGN.md                # 设计系统与无障碍清单
-└── examples/2026-12-08/         # 实盘配置与成品报告
+└── examples/
+    ├── 2026-12-08/              # 实盘配置与成品报告
+    └── 2026-12-07/              # 历史回补版本
 ```
 
 ## 为什么自算均线

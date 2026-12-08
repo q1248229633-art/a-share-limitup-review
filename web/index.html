@@ -32,6 +32,12 @@
         <span aria-hidden="true">◐</span>
       </button>
     </div>
+    <div class="timeline-bar">
+      <div class="timeline-inner">
+        <span class="timeline-label" id="timeline-label">交易日</span>
+        <div class="timeline" id="timeline" role="tablist" aria-label="交易日快照切换"></div>
+      </div>
+    </div>
   </header>
 
   <main id="main">
@@ -155,6 +161,9 @@
     </section>
   </main>
 
+  <div class="loading" id="loading" hidden aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span><span id="loading-text">正在载入快照…</span>
+  </div>
   <footer class="footer">
     <p id="footer-note">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</p>
   </footer>
@@ -171,7 +180,7 @@
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
 
-  <script src="data.js"></script>
+  <script src="data/manifest.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
