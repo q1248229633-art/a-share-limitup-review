@@ -16,7 +16,10 @@ if (!fs.existsSync(callPath)) { console.error('找不到 iFinD 调用入口:', c
 const { call } = require(callPath);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const deep = JSON.parse(fs.readFileSync(path.join(dataDir, 'deep_tech_list.json'), 'utf8'));
+const deepFile = fs.existsSync(path.join(dataDir, 'deep_tech_' + date + '.json'))
+    ? path.join(dataDir, 'deep_tech_' + date + '.json')
+    : path.join(dataDir, 'deep_tech_list.json');
+const deep = JSON.parse(fs.readFileSync(deepFile, 'utf8'));
 const outFile = path.join(dataDir, 'kline_close_' + date + '.json');
 let all = {};
 try { all = JSON.parse(fs.readFileSync(outFile, 'utf8')); } catch (e) { all = {}; }

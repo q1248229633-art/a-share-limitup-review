@@ -54,7 +54,8 @@ zt07 = {}
 _prev = PREV.replace('-', '') if PREV else '20261207'
 for _d in (_prev, _prev[4:]):
     if _d and os.path.exists(P + 'zt_' + _d + '.json'):
-        zt07 = load('zt_' + _d + '.json', {}).get('data', {}).get('pool', [])
+        _z = load('zt_' + _d + '.json', {})
+        zt07 = (_z.get('data', {}).get('pool') or _z.get('pool') or [])
         break
 
 b07 = {}
@@ -105,6 +106,17 @@ def quality(c):
     if r >= 95: return '优'
     if r >= 80: return '中'
     return '差'
+
+def grade(c):
+    """内部强弱分级：分钟序列不可得时，用东财首封/炸板次数近似，仅用于 §6/§7 逻辑。"""
+    s = seals.get(c, {}); i = info.get(c, {})
+    if s.get('minutes'):
+        q = quality(c)
+        return '优' if q in ('优', '一字/早封未开') else ('差' if q == '差' else '中')
+    z = i.get('zbc') or 0; f = str(i.get('fbt') or '').zfill(6)
+    if z == 0 and f <= '100000': return '优'
+    if z >= 5 or f >= '140000': return '差'
+    return '中'
 
 def ann_of(c):
     key = annsum.get(c, {}).get('key', [])
@@ -178,7 +190,12 @@ def structs(lst):
     c = collections.Counter(stype(nm) for _, nm in lst)
     return '、'.join(k + '×' + str(v) for k, v in c.most_common())
 def inst_sell(c):
-    return any('机构专用' in nm or '股通' in nm for _, nm in seat_s[c])
+    """机构净派发，或陆股通仅卖不买才算派发；买卖两侧均有陆股通时按净额判断。"""
+    if any('机构专用' in nm for _, nm in seat_s[c]):
+        return True
+    sb = sum(v for v, nm in seat_b[c] if '股通' in nm)
+    ss = sum(v for v, nm in seat_s[c] if '股通' in nm)
+    return ss > 0 and ss > sb
 
 L = []
 a = L.append
@@ -218,7 +235,7 @@ a('')
 # ============ §3 ============
 a('# 3. 涨停池总表（资金 · 封板 · 深度摘要）· ' + DATE)
 a('')
-a('### 3.1 主表（全池 110 只，按连板降序、同板按 3 日累计降序）')
+a('### 3.1 主表（全池 ' + str(len(pool)) + ' 只，按连板降序、同板按 3 日累计降序）')
 a('')
 a('| 代码 | 名称 | 板 | 板块 | 收盘 | 涨幅% | 换手% | 封单(万) | 流通市值(亿) | T-2 | T-1 | T | 3日累计 | 3日涨幅% | 资金形态 | 首封 | 开板分钟 | 炸板次数 | 收盘封住 | 封成质量 | 公告 | 催化一句+链接 | 证伪一句 | 确认度 |')
 a('| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- | --- |')
@@ -234,7 +251,7 @@ for r in rows:
     zl = ('%.2f' % z) if z is not None else '未核实'
     fm = lambda v: '未核实' if v is None else ('%+.2f' % (v/1e8))
     cumt = '未核实' if r['cum'] is None else ('%+.2f' % (r['cum']/1e8))
-    c3 = tc.get(c, {}).get('chg5')
+    c3 = tc.get(c, {}).get('chg3', tc.get(c, {}).get('chg5'))
     c3l = ('%+.2f' % c3) if c3 is not None else '未核实'
     deep_flag = c in DEEP
     drive_s = drive if deep_flag else '—'
@@ -249,7 +266,7 @@ for r in rows:
         quality(c), cat, drive_s, risk_s, conf
     ]) + ' |')
 a('')
-a('> 深度摘要仅覆盖 DEEP 子集（连板+各主线代表+封成质量最差前 5），其余催化/证伪填「—」。收盘/换手/封单/流通市值/炸板来自东方财富涨停股池；资金来自 iFinD 主力净流入；封板结构来自 iFinD 1 分钟 K 线；3 日涨幅为深度子集按 iFinD 日线收盘价自算（5 日口径近似，剔除周末），其余未核实。涨幅列取东财 zdp，2 只 ST 无东财行情标未核实。')
+a('> 深度摘要仅覆盖 DEEP 子集（连板+各主线代表+炸板次数前 5），其余催化/证伪填「—」。收盘/换手/封单/流通市值/炸板来自东方财富涨停股池；资金来自 iFinD 主力净流入；iFinD 1 分钟高频仅支持当日、T-1 不可得，首封/开板/封成质量按东财 fbt/zbc 降级近似；3 日涨幅为 DEEP 子集按 iFinD 日线收盘价自算（T 对 T-3，剔除周末），其余标未核实。ST 触及源内涨停价入池，东财无对应行情的字段标未核实。')
 a('')
 a('### 3.2 表下短摘要')
 a('')
@@ -260,13 +277,13 @@ top5 = sum(r['cum'] for r in vs[:5])
 cnt = collections.Counter(shape(r['m']) for r in rows)
 weak = [r['c'] for r in rows if shape(r['m']) == '板弱资金']
 a('1. **资金一句**：TOP5 3 日累计净流入 ' + ('%.2f' % (top5/1e8)) + ' 亿，占全部正值 ' + ('%.1f' % (top5/pos*100)) + '%（' + '、'.join(name[r['c']] + ' ' + ('%+.2f' % (r['cum']/1e8)) for r in vs[:5]) + '）；连续吸筹 ' + str(cnt.get('连续吸筹',0)) + ' 只、事件脉冲 ' + str(cnt.get('事件脉冲',0)) + ' 只、板弱资金 ' + str(cnt.get('板弱资金',0)) + ' 只（' + ('、'.join(weak[:8]) or '无') + '，次日持续性通常较弱）。涨停股当日净流入多为正属常态，不推断全场强势。')
-worstq = [c + ' ' + name[c] for c in codes if quality(c) == '差']
-early = [c + ' ' + name[c] for c in codes if quality(c) == '一字/早封未开']
+worstq = [c + ' ' + name[c] for c in codes if grade(c) == '差']
+early = [c + ' ' + name[c] for c in codes if grade(c) == '优']
 late = [c + ' ' + name[c] for c in codes if str(info[c].get('fbt') or '').zfill(6) >= '140000']
-a('2. **封板一句**：一字/早封未开 ' + str(len(early)) + ' 只（' + '、'.join(early[:6]) + '）；封成质量「差」' + str(len(worstq)) + ' 只（' + '、'.join(worstq[:6]) + '）；尾盘板集群 ' + str(len(late)) + ' 只（' + '、'.join(late[:5]) + '），偏消息驱动，次日高开兑现压力。封板率 81% 且部分个股开板久，不写「全天强势」。')
+a('2. **封板一句**：早封未开（按东财 fbt/zbc 近似）' + str(len(early)) + ' 只（' + '、'.join(early[:6]) + '）；封成质量「差（近似）」' + str(len(worstq)) + ' 只（' + '、'.join(worstq[:6]) + '）；尾盘板集群 ' + str(len(late)) + ' 只（' + '、'.join(late[:5]) + '），偏消息驱动，次日高开兑现压力。分钟级封板率不可得，公开复盘口径封板率 ' + str(m.get('seal_rate', '未核实')) + ' 且部分个股开板久，不写「全天强势」。')
 nb = sum(1 for c in codes if c in meta.get('no_ann', []))
 nc = sum(1 for c in codes if conf_of(c, info[c].get('lbc') or 0) == 'C')
-a('3. **深度覆盖一句**：确认度 A 0 只、B ' + str(len(codes)-nb-nc) + ' 只、C ' + str(nc) + ' 只；窗口期无公司公告 ' + str(nb) + ' 只（不得为 A）；深度技术小节覆盖 ' + str(len(deep_list)) + ' 只。')
+a('3. **深度覆盖一句**：确认度 A 0 只、B ' + str(len(codes)-nc) + ' 只、C ' + str(nc) + ' 只；窗口期无公司公告 ' + str(nb) + ' 只（不得为 A）；深度技术小节覆盖 ' + str(len(deep_list)) + ' 只。')
 a('')
 
 # ============ §4 ============
@@ -275,12 +292,12 @@ a('')
 a('| 代码 | 名称 | 买额(万) | 卖额(万) | 净额(万) | 买方结构 | 卖方结构 | 要点一句 |')
 a('| --- | --- | ---: | ---: | ---: | --- | --- | --- |')
 for c in sorted(lhbn, key=lambda x: -lhbn[x]['net']):
-    v = lhbn[c]; q = quality(c)
+    v = lhbn[c]; q = grade(c)
     note = '机构派发、游资接力' if inst_sell(c) else ('封单≠增量资金' if (info[c].get('fund') or 0) > 5e7 and abs(v['net']) < (info[c].get('fund') or 0)*0.3 else '—')
     note += '；封成质量' + q
     a('| ' + ' | '.join([c, name[c], '{:,.0f}'.format(v['buy']/1e4), '{:,.0f}'.format(v['sell']/1e4), '{:+,.0f}'.format(v['net']/1e4), structs(seat_b[c]), structs(seat_s[c]), note]) + ' |')
 a('')
-a('> 仅统计当日涨停池内上榜标的（' + str(len(lhbn)) + ' 只）。两融 T 日数据未发布，不展开。')
+a('> 仅统计当日涨停池内上榜标的（' + str(len(lhbn)) + ' 只）；同一标的同时上日榜与三日榜时金额合并，仅作方向参考。两融 T 日数据未发布，不展开。')
 a('')
 
 # ============ §5 ============
@@ -296,8 +313,9 @@ for c in sorted(b07):
     r = ndmap.get(c)
     if not r: continue
     chg = float(r['涨跌幅'])
-    state = '连板' if chg >= 9.8 else ('跌超5%' if chg <= -5 else '断板')
-    note = '晋级成功' if chg >= 9.8 else ('高开回落' if chg > 0 else '资金兑现')
+    still = c in codes
+    state = '连板（仍涨停）' if still else ('跌超5%' if chg <= -5 else '断板')
+    note = '晋级成功' if still else ('高开回落' if chg > 0 else '资金兑现')
     a('| ' + ' | '.join([c, b07[c]['n'], str(b07[c].get('lbc', '未核实')), ('%+.2f' % chg), state, note]) + ' |')
 a('')
 
@@ -316,10 +334,14 @@ def num(v, dec=2, suf=''):
     return (('%.' + str(dec) + 'f') % v) + suf if isinstance(v, (int, float)) else '未核实'
 
 def board_type(c, se, i):
-    if se.get('first_seal_min', 99) <= 2 and se.get('open_minutes', 0) == 0: return '一字/秒板'
+    om = se.get('open_minutes', 0)
+    om = om if isinstance(om, (int, float)) else 0
+    fsm = se.get('first_seal_min', 99)
+    fsm = fsm if isinstance(fsm, (int, float)) else 99
+    if fsm <= 2 and om == 0: return '一字/秒板'
     if (i.get('fbt') or 0) >= 140000: return '尾盘板'
     if (i.get('zbc') or 0) >= 2: return '多次开板再封'
-    if (i.get('zbc') or 0) >= 1 or (se.get('open_minutes') or 0) >= 5: return '换手板'
+    if (i.get('zbc') or 0) >= 1 or om >= 5: return '换手板'
     return '早封未开'
 
 def ma_state(t):
@@ -379,11 +401,15 @@ def vol_text(c, se, i, t, tr):
     if vr:
         try: p += '，' + ('显著放量（量比>1.5）' if float(vr) > 1.5 else ('缩量（量比<1）' if float(vr) < 1 else '量能温和'))
         except Exception: pass
-    p += '；板型为' + bt + '。首封 ' + str(i.get('fbt') or '—').zfill(6)[:2] + ':' + str(i.get('fbt') or '—').zfill(6)[2:4] + '，开板 ' + str(se.get('open_minutes','—')) + ' 分钟、炸板 ' + str(i.get('zbc') or 0) + ' 次'
-    q = quality(c)
-    if q in ('优','一字/早封未开'): p += '，封成质量' + q + '，次日溢价依赖竞价承接而非盘中回封。'
-    elif q == '中': p += '，封成质量中，次日需观察是否弱转强。'
-    else: p += '，封成质量差，次日高开兑现压力偏大。'
+    fbt = str(i.get('fbt') or '').zfill(6) if i.get('fbt') else ''
+    fbt_s = (fbt[:2] + ':' + fbt[2:4]) if fbt else '未核实'
+    om = se.get('open_minutes', '未核实')
+    om_s = (str(om) + ' 分钟') if isinstance(om, (int, float)) else '未核实'
+    p += '；板型为' + bt + '。首封 ' + fbt_s + '，开板分钟' + om_s + '、炸板 ' + str(i.get('zbc') or 0) + ' 次'
+    q = grade(c)
+    if q == '优': p += '，按东财首封/炸板近似封成质量优，次日溢价依赖竞价承接而非盘中回封。'
+    elif q == '中': p += '，按东财首封/炸板近似封成质量中，次日需观察是否弱转强。'
+    else: p += '，按东财首封/炸板近似封成质量差，次日高开兑现压力偏大。'
     return p.rstrip('。') + '。'
 
 def risk_text(c, t, tr, i):
@@ -400,8 +426,8 @@ def risk_text(c, t, tr, i):
 
 def advice_text(c, t, se, i):
     ma5 = t.get('ma5'); ma10 = t.get('ma10')
-    q = quality(c); bt = board_type(c, se, i)
-    strong = q in ('优','一字/早封未开') and shape(funds_of(c)) in ('连续吸筹','洗盘反包')
+    q = grade(c); bt = board_type(c, se, i)
+    strong = q == '优' and shape(funds_of(c)) in ('连续吸筹','洗盘反包')
     weak = q == '差' or shape(funds_of(c)) == '板弱资金' or (i.get('fbt') or 0) >= 140000
     lines = []
     lv = num(ma5) if ma5 is not None else 'MA5（未核实）'
@@ -436,8 +462,8 @@ for x in deep_list:
     a('4. **风险形态**  \n   ' + risk_text(c, t, tr, i))
     a('5. **次日操作建议**  \n   ' + advice_text(c, t, se, i))
     a('')
-    strong = (t.get('new60') or t.get('new20')) and quality(c) in ('优','一字/早封未开') and shape(funds_of(c)) in ('连续吸筹','洗盘反包')
-    weak = quality(c) == '差' or shape(funds_of(c)) == '板弱资金' or bt == '尾盘板'
+    strong = (t.get('new60') or t.get('new20')) and grade(c) == '优' and shape(funds_of(c)) in ('连续吸筹','洗盘反包')
+    weak = grade(c) == '差' or shape(funds_of(c)) == '板弱资金' or bt == '尾盘板'
     st = '强' if strong and not weak else ('弱' if weak else '中')
     att = '可跟' if st == '强' and c in lhbn else ('回避' if st == '弱' else '观察')
     strength_rows.append((c, name[c], bt, st, att))

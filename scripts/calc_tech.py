@@ -26,7 +26,7 @@ for code, points in data.items():
         'n': n,
         'ma5': ma(5), 'ma10': ma(10), 'ma20': ma(20), 'ma60': ma(60),
         'hi20': hi(20), 'lo20': lo(20), 'hi60': hi(60), 'lo60': lo(60),
-        'chg5': chg(5), 'chg10': chg(10), 'chg20': chg(20), 'chg60': chg(60),
+        'chg3': chg(3), 'chg5': chg(5), 'chg10': chg(10), 'chg20': chg(20), 'chg60': chg(60),
         'last': v[-1] if v else None, 'prev': v[-2] if n >= 2 else None,
         'new20': bool(ma(20) and v[-1] >= hi(20)),
         'new60': bool(ma(60) and v[-1] >= hi(60)),
