@@ -49,7 +49,8 @@ nd = load_dated('next_day_', '', [])
 # 故本报告的复核数据取自「上一交易日日期」命名的文件
 if not nd and PREV:
     nd = load('next_day_' + PREV.replace('-', '') + '.json', []) or load('next_day_' + PREV.replace('-', '')[4:] + '.json', [])
-zt08 = load_dated('zt_', '', {}).get('pool', [])
+_zt08_raw = load_dated('zt_', '', {})
+zt08 = (_zt08_raw.get('data', {}).get('pool') or _zt08_raw.get('pool') or [])
 zt07 = {}
 _prev = PREV.replace('-', '') if PREV else '20261207'
 for _d in (_prev, _prev[4:]):
@@ -59,9 +60,18 @@ for _d in (_prev, _prev[4:]):
         break
 
 b07 = {}
-for x in zt07:
-    if x['c'] not in b07 or x['fund'] > b07[x['c']]['fund']:
-        b07[x['c']] = x
+# §5 复核标的优先使用上一交易日 iFinD 主口径池（与全文家数口径一致），
+# 东财涨停池缺 ST 等标的，只作为兜底。
+_prev_pool_fn = 'pipeline_pool_' + (_prev if _prev else '') + '.json'
+if _prev and os.path.exists(P + _prev_pool_fn):
+    for x in load(_prev_pool_fn, []):
+        c0 = x.get('code', '')
+        if len(c0) == 6:
+            b07[c0] = {'c': c0, 'n': x.get('name', c0), 'lbc': x.get('lbc') or '未核实'}
+if not b07:
+    for x in zt07:
+        if x['c'] not in b07 or x['fund'] > b07[x['c']]['fund']:
+            b07[x['c']] = x
 # 上一交易日涨停池文件缺失时（如历史回补），直接用复核数据本身作为池
 if not b07 and nd:
     for r in nd:
@@ -94,6 +104,7 @@ def shape(m):
     if any(x is None for x in m): return '数据未核实'
     if all(x > 0 for x in m): return '连续吸筹'
     if m[1] < -1e8 and m[2] > 2e8: return '洗盘反包'
+    if m[0] < -1e7 and m[1] > 1e8 and m[2] > 1e8: return '洗盘反包'
     if m[0] <= 0 and m[1] <= 0 and m[2] > 0: return '事件脉冲'
     if m[2] < 0: return '板弱资金'
     return '其他/单日流入'
@@ -190,12 +201,14 @@ def structs(lst):
     c = collections.Counter(stype(nm) for _, nm in lst)
     return '、'.join(k + '×' + str(v) for k, v in c.most_common())
 def inst_sell(c):
-    """机构净派发，或陆股通仅卖不买才算派发；买卖两侧均有陆股通时按净额判断。"""
-    if any('机构专用' in nm for _, nm in seat_s[c]):
+    """机构/陆股通净派发才标派发；两侧均有时按净额与最小金额门槛判断。"""
+    ib = sum(v for v, nm in seat_b[c] if '机构专用' in nm)
+    iss = sum(v for v, nm in seat_s[c] if '机构专用' in nm)
+    if iss > 1e7 and iss > ib * 1.2:
         return True
     sb = sum(v for v, nm in seat_b[c] if '股通' in nm)
     ss = sum(v for v, nm in seat_s[c] if '股通' in nm)
-    return ss > 0 and ss > sb
+    return ss > 1e7 and ss > sb * 1.2
 
 L = []
 a = L.append
@@ -215,7 +228,7 @@ a('| 两市成交额及增减 | ' + str(m.get('amount', '未核实')) + ' | ' + 
 a('| 上证 / 深成 / 创业板指 | ' + str(m.get('indices', '未核实')) + ' | 来源：iFinD（无公网链接） |')
 a('| 连板高度与只数 | ' + str(m.get('ladder', '未核实')) + ' | 东方财富涨停股池（lbc 字段） |')
 a('| 连板晋级率 | ' + str(m.get('promotion', '未核实')) + ' | ' + CLS_L + ' |')
-a('| 上涨/下跌家数 | ' + str(m.get('updown', '未核实')) + ' | ' + CLS_L + ' |')
+a('| 上涨/下跌家数 | ' + str(m.get('updown', '未核实')) + ' | 来源：iFinD（无公网链接） |')
 a('')
 a('脚注：' + str(m.get('footnote', '口径差异与数据缺口见当日配置。')))
 a('')
@@ -266,7 +279,7 @@ for r in rows:
         quality(c), cat, drive_s, risk_s, conf
     ]) + ' |')
 a('')
-a('> 深度摘要仅覆盖 DEEP 子集（连板+各主线代表+炸板次数前 5），其余催化/证伪填「—」。收盘/换手/封单/流通市值/炸板来自东方财富涨停股池；资金来自 iFinD 主力净流入；iFinD 1 分钟高频仅支持当日、T-1 不可得，首封/开板/封成质量按东财 fbt/zbc 降级近似；3 日涨幅为 DEEP 子集按 iFinD 日线收盘价自算（T 对 T-3，剔除周末），其余标未核实。ST 触及源内涨停价入池，东财无对应行情的字段标未核实。')
+a('> 深度摘要仅覆盖 DEEP 子集（连板+各主线代表+开板分钟前 5），其余催化/证伪填「—」。收盘/换手/封单/流通市值/炸板来自东方财富涨停股池；资金来自 iFinD 主力净流入；首封/开板分钟/封板率/收盘封住由本日 iFinD 1 分钟收盘价序列实测（T-1 不可得）；3 日涨幅为 DEEP 子集按 iFinD 日线收盘价自算（T 对 T-3，剔除周末），其余标未核实。ST 触及源内涨停价入池，东财无对应行情的字段标未核实。')
 a('')
 a('### 3.2 表下短摘要')
 a('')
@@ -278,9 +291,11 @@ cnt = collections.Counter(shape(r['m']) for r in rows)
 weak = [r['c'] for r in rows if shape(r['m']) == '板弱资金']
 a('1. **资金一句**：TOP5 3 日累计净流入 ' + ('%.2f' % (top5/1e8)) + ' 亿，占全部正值 ' + ('%.1f' % (top5/pos*100)) + '%（' + '、'.join(name[r['c']] + ' ' + ('%+.2f' % (r['cum']/1e8)) for r in vs[:5]) + '）；连续吸筹 ' + str(cnt.get('连续吸筹',0)) + ' 只、事件脉冲 ' + str(cnt.get('事件脉冲',0)) + ' 只、板弱资金 ' + str(cnt.get('板弱资金',0)) + ' 只（' + ('、'.join(weak[:8]) or '无') + '，次日持续性通常较弱）。涨停股当日净流入多为正属常态，不推断全场强势。')
 worstq = [c + ' ' + name[c] for c in codes if grade(c) == '差']
-early = [c + ' ' + name[c] for c in codes if grade(c) == '优']
+early = [c + ' ' + name[c] for c in codes
+         if isinstance(seals.get(c, {}).get('first_seal_min'), (int, float))
+         and seals[c]['first_seal_min'] <= 2 and seals[c].get('open_minutes') == 0]
 late = [c + ' ' + name[c] for c in codes if str(info[c].get('fbt') or '').zfill(6) >= '140000']
-a('2. **封板一句**：早封未开（按东财 fbt/zbc 近似）' + str(len(early)) + ' 只（' + '、'.join(early[:6]) + '）；封成质量「差（近似）」' + str(len(worstq)) + ' 只（' + '、'.join(worstq[:6]) + '）；尾盘板集群 ' + str(len(late)) + ' 只（' + '、'.join(late[:5]) + '），偏消息驱动，次日高开兑现压力。分钟级封板率不可得，公开复盘口径封板率 ' + str(m.get('seal_rate', '未核实')) + ' 且部分个股开板久，不写「全天强势」。')
+a('2. **封板一句**：iFinD 分钟实测早封未开（首封不晚于 09:32 且零开板）' + str(len(early)) + ' 只（' + '、'.join(early[:6]) + '）；封成质量「差（封板率<80%）」' + str(len(worstq)) + ' 只（' + '、'.join(worstq[:6]) + '）；尾盘板集群 ' + str(len(late)) + ' 只（' + '、'.join(late[:5]) + '），偏消息驱动，次日高开兑现压力。公开复盘口径封板率 ' + str(m.get('seal_rate', '未核实')) + '，与分钟实测口径不强行统一，部分个股开板久，不写「全天强势」。')
 nb = sum(1 for c in codes if c in meta.get('no_ann', []))
 nc = sum(1 for c in codes if conf_of(c, info[c].get('lbc') or 0) == 'C')
 a('3. **深度覆盖一句**：确认度 A 0 只、B ' + str(len(codes)-nc) + ' 只、C ' + str(nc) + ' 只；窗口期无公司公告 ' + str(nb) + ' 只（不得为 A）；深度技术小节覆盖 ' + str(len(deep_list)) + ' 只。')
@@ -407,9 +422,10 @@ def vol_text(c, se, i, t, tr):
     om_s = (str(om) + ' 分钟') if isinstance(om, (int, float)) else '未核实'
     p += '；板型为' + bt + '。首封 ' + fbt_s + '，开板分钟' + om_s + '、炸板 ' + str(i.get('zbc') or 0) + ' 次'
     q = grade(c)
-    if q == '优': p += '，按东财首封/炸板近似封成质量优，次日溢价依赖竞价承接而非盘中回封。'
-    elif q == '中': p += '，按东财首封/炸板近似封成质量中，次日需观察是否弱转强。'
-    else: p += '，按东财首封/炸板近似封成质量差，次日高开兑现压力偏大。'
+    basis = '按 iFinD 分钟实测' if se.get('minutes') else '按东财首封/炸板近似'
+    if q == '优': p += '，' + basis + '封成质量优，次日溢价依赖竞价承接而非盘中回封。'
+    elif q == '中': p += '，' + basis + '封成质量中，次日需观察是否弱转强。'
+    else: p += '，' + basis + '封成质量差，次日高开兑现压力偏大。'
     return p.rstrip('。') + '。'
 
 def risk_text(c, t, tr, i):
