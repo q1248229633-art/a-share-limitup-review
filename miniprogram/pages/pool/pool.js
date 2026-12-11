@@ -1,6 +1,7 @@
 var store = require('../../utils/store.js');
 var fmt = require('../../utils/format.js');
 var dates = require('../../utils/dates.js');
+var listUtil = require('../../utils/list.js');
 
 Page({
     data: {
@@ -8,8 +9,9 @@ Page({
         strip: [],
         keyword: '',
         filter: 'all',
-        all: [],
         visible: [],
+        total: 0,
+        hasMore: false,
         viewState: 'loading'
     },
 
@@ -20,6 +22,7 @@ Page({
             this.setData({ viewState: 'empty' });
             return;
         }
+        // 只取列表页要用的字段，丢弃快照里用不到的键，减少 setData 体积
         var all = snap.pool.map(function (p) {
             return {
                 code: p.code,
@@ -42,7 +45,9 @@ Page({
             };
         });
         var filter = query.deep === '1' ? 'deep' : 'all';
-        this.setData({ date: date, strip: dates.stripData(date), all: all, filter: filter, viewState: 'ready' });
+        this.list = listUtil.createList({ pageSize: 20 });
+        this.list.reset(all);
+        this.setData({ date: date, strip: dates.stripData(date), filter: filter, viewState: 'ready' });
         this.apply();
     },
 
@@ -62,14 +67,30 @@ Page({
     apply: function () {
         var kw = (this.data.keyword || '').trim().toLowerCase();
         var filter = this.data.filter;
-        var visible = this.data.all.filter(function (p) {
+        var self = this;
+        this.list.refilter(function (p) {
             if (filter === 'lianban' && !(p.board >= 2)) return false;
             if (filter === 'deep' && !p.deep) return false;
             if (filter === 'st' && !p.st) return false;
             if (!kw) return true;
             return (p.code + p.name + p.theme).toLowerCase().indexOf(kw) >= 0;
         });
-        this.setData({ visible: visible });
+        if (this.list.rendered === 0) this.list.more();
+        this.setData({
+            visible: this.list.visible,
+            total: this.list.total(),
+            hasMore: this.list.hasMore()
+        });
+    },
+
+    // 触底加载更多
+    onReachBottom: function () {
+        if (!this.list || !this.list.hasMore()) return;
+        this.list.more();
+        this.setData({
+            visible: this.list.visible,
+            hasMore: this.list.hasMore()
+        });
     },
 
     onKeyword: function (event) {

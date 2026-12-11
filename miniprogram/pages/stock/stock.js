@@ -72,13 +72,15 @@ Page({
                 note: lhb.note || '—'
             };
         }
+        // 驱动与证伪已从 pool 拆到 detail 表，列表页不再携带这些长文本
+        var detail = (snap.detail || {})[code] || {};
         this.setData({
             date: date,
             code: code,
             stock: stock,
             metrics: metrics,
-            driveSegs: fmt.segments(stock.drive),
-            riskSegs: fmt.segments(stock.risk),
+            driveSegs: fmt.segments(detail.drive),
+            riskSegs: fmt.segments(detail.risk),
             ann: stock.ann || null,
             lhb: lhbView,
             techSections: techSections,

@@ -1,12 +1,16 @@
 var store = require('../../utils/store.js');
 var fmt = require('../../utils/format.js');
 var dates = require('../../utils/dates.js');
+var listUtil = require('../../utils/list.js');
 
 Page({
     data: {
         date: '',
         strip: [],
         rows: [],
+        visible: [],
+        total: 0,
+        hasMore: false,
         viewState: 'loading'
     },
 
@@ -31,11 +35,17 @@ Page({
                 note: r.note || '—'
             };
         });
+        this.list = listUtil.createList({ pageSize: 20 });
+        this.list.reset(rows);
         this.setData({
             date: date,
             strip: dates.stripData(date),
-            rows: rows,
             viewState: 'ready'
+        });
+        this.setData({
+            visible: this.list.visible,
+            total: this.list.total(),
+            hasMore: this.list.hasMore()
         });
     },
 
@@ -50,6 +60,15 @@ Page({
 
     onDateChange: function (event) {
         dates.switchDate(event.detail.date, { reload: true });
+    },
+
+    onReachBottom: function () {
+        if (!this.list || !this.list.hasMore()) return;
+        this.list.more();
+        this.setData({
+            visible: this.list.visible,
+            hasMore: this.list.hasMore()
+        });
     },
 
     copyLink: fmt.copyLink

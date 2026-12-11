@@ -16,15 +16,15 @@ Page({
 
     onLoad: function (query) {
         var all = store.days();
+        // 时间轴只读摘要，不加载各日正文（否则会一次性解析全部快照）
         var days = all.map(function (date) {
-            var snap = store.get(date);
-            var m = snap.meta.market;
+            var s = store.summary(date) || {};
             return {
                 date: date,
-                zt: m.zt_count,
-                dt: m.dt_count,
-                seal: m.seal_rate,
-                amount: m.amount
+                zt: s.zt === undefined || s.zt === null ? '—' : s.zt,
+                dt: s.dt === undefined || s.dt === null ? '—' : s.dt,
+                seal: s.seal || '—',
+                amount: s.amount || '—'
             };
         });
         var currentDate = dates.resolveDate({ query: query });

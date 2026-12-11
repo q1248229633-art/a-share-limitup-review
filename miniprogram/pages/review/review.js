@@ -1,12 +1,15 @@
 var store = require('../../utils/store.js');
 var fmt = require('../../utils/format.js');
 var dates = require('../../utils/dates.js');
+var listUtil = require('../../utils/list.js');
 
 Page({
     data: {
         date: '',
         strip: [],
-        rows: [],
+        visible: [],
+        total: 0,
+        hasMore: false,
         summary: { up: 0, down: 0, limitUp: 0, avg: '—', median: '—' },
         filter: 'all',
         viewState: 'loading'
@@ -27,11 +30,12 @@ Page({
                 code: r.code,
                 name: r.name,
                 chg: chg === null || chg === undefined ? '未核实' : fmt.num(chg) + '%',
+                chgValue: chg || 0,
                 chgClass: cls,
                 state: r.state || '—',
                 stateClass: r.state === '连板' ? 'up' : (r.state === '跌超5%' ? 'down' : '')
             };
-        }).sort(function (a, b) { return (b.chgValue || 0) - (a.chgValue || 0); });
+        }).sort(function (a, b) { return b.chgValue - a.chgValue; });
 
         // 汇总统计
         var values = prev.map(function (r) { return r.chg; })
@@ -46,10 +50,11 @@ Page({
         var median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
         var avg = values.length ? values.reduce(function (a, b) { return a + b; }, 0) / values.length : null;
 
+        this.list = listUtil.createList({ pageSize: 20 });
+        this.list.reset(rows);
         this.setData({
             date: date,
             strip: dates.stripData(date),
-            rows: rows,
             summary: {
                 up: up, down: down, limitUp: limitUp,
                 total: values.length,
@@ -72,12 +77,26 @@ Page({
 
     apply: function () {
         var filter = this.data.filter;
-        var visible = this.data.rows.filter(function (r) {
+        this.list.refilter(function (r) {
             if (filter === 'limitup') return r.state === '连板';
             if (filter === 'down') return r.state === '跌超5%';
             return true;
         });
-        this.setData({ visible: visible });
+        if (this.list.rendered === 0) this.list.more();
+        this.setData({
+            visible: this.list.visible,
+            total: this.list.total(),
+            hasMore: this.list.hasMore()
+        });
+    },
+
+    onReachBottom: function () {
+        if (!this.list || !this.list.hasMore()) return;
+        this.list.more();
+        this.setData({
+            visible: this.list.visible,
+            hasMore: this.list.hasMore()
+        });
     },
 
     onFilter: function (event) {

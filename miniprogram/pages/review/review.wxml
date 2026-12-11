@@ -40,6 +40,8 @@
 
     <view class="empty" wx:if="{{visible.length === 0}}">没有匹配的标的。</view>
 
+    <view class="list-meta">共 {{total}} 只 · 已显示 {{visible.length}} 只</view>
+
     <view class="card stock" wx:for="{{visible}}" wx:key="code">
         <view class="stock-head">
             <text class="stock-name">{{item.name}}</text>
@@ -51,6 +53,9 @@
             <text class="stock-value {{item.chgClass}}">{{item.chg}}</text>
         </view>
     </view>
+
+    <view class="list-more" wx:if="{{hasMore}}">上拉加载更多</view>
+    <view class="list-more" wx:elif="{{visible.length > 0}}">已显示全部 {{total}} 只</view>
 
     <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
 </view>

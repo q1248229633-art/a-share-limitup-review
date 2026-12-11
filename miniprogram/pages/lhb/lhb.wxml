@@ -4,12 +4,14 @@
     <view class="hero">
         <text class="eyebrow">DRAGON-TIGER LIST · {{date}}</text>
         <text class="title">涨停池龙虎榜</text>
-        <text class="subtitle">仅统计当日涨停池内上榜标的 · 共 {{rows.length}} 只</text>
+        <text class="subtitle">仅统计当日涨停池内上榜标的</text>
     </view>
 
-    <view class="empty" wx:if="{{rows.length === 0}}">本日涨停池无龙虎上榜。</view>
+    <view class="empty" wx:if="{{visible.length === 0}}">本日涨停池无龙虎上榜。</view>
 
-    <view class="card lhb" wx:for="{{rows}}" wx:key="code">
+    <view class="list-meta">共 {{total}} 只 · 已显示 {{visible.length}} 只</view>
+
+    <view class="card lhb" wx:for="{{visible}}" wx:key="code">
         <view class="stock-head">
             <text class="stock-name">{{item.name}}</text>
             <text class="stock-code">{{item.code}}</text>
@@ -42,6 +44,9 @@
             <text class="lhb-text risk">{{item.note}}</text>
         </view>
     </view>
+
+    <view class="list-more" wx:if="{{hasMore}}">上拉加载更多</view>
+    <view class="list-more" wx:elif="{{visible.length > 0}}">已显示全部 {{total}} 只</view>
 
     <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
 </view>

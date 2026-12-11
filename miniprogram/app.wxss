@@ -241,3 +241,16 @@ button {
   font-size: 27rpx;
   text-align: center;
 }
+
+.list-meta {
+  font-size: 22rpx;
+  color: #8f959e;
+  margin: 16rpx 4rpx 12rpx;
+}
+
+.list-more {
+  text-align: center;
+  font-size: 22rpx;
+  color: #8f959e;
+  padding: 24rpx 0 8rpx;
+}
