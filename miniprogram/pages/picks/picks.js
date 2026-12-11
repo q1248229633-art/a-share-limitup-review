@@ -6,7 +6,6 @@ Page({
     data: {
         date: '',
         strip: [],
-        linkCount: 0,
         rulesSegs: [],
         introSegs: [],
         picks: [],
@@ -37,41 +36,15 @@ Page({
                 checklist: p.checklist || []
             };
         });
-        var rulesSegs = fmt.segments(meta.rules);
-        var introSegs = fmt.segments(meta.intro);
-        var summarySegs = fmt.segments(meta.summary);
-        var linkGroups = [rulesSegs, introSegs, summarySegs];
-        picks.forEach(function (p) {
-            linkGroups.push(p.whySegs, p.operationSegs);
-            (p.riskSegs || []).forEach(function (g) { linkGroups.push(g); });
-        });
-        var allLinks = fmt.collectLinks(linkGroups);
-
         this.setData({
             date: date,
             strip: dates.stripData(date),
-            rulesSegs: rulesSegs,
-            introSegs: introSegs,
+            rulesSegs: fmt.segments(meta.rules),
+            introSegs: fmt.segments(meta.intro),
             picks: picks,
-            summarySegs: summarySegs,
-            linkCount: allLinks.length,
+            summarySegs: fmt.segments(meta.summary),
             viewState: 'ready'
         });
-    },
-
-    // 一键复制本页全部外链
-    copyAllLinks: function () {
-        var groups = [this.data.rulesSegs, this.data.introSegs, this.data.summarySegs];
-        (this.data.picks || []).forEach(function (p) {
-            groups.push(p.whySegs, p.operationSegs);
-            (p.riskSegs || []).forEach(function (g) { groups.push(g); });
-        });
-        var links = fmt.collectLinks(groups);
-        if (!links.length) {
-            wx.showToast({ title: '本页没有外链', icon: 'none' });
-            return;
-        }
-        fmt.copyText(fmt.linksToText(links), '已复制 ' + links.length + ' 条链接');
     },
 
     // 交易日切换：原地重载，不做跳转

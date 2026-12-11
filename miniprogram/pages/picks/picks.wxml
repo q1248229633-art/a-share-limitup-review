@@ -7,11 +7,6 @@
         <text class="subtitle">基于当日公开数据的情景推演 · 非荐股 · 不构成投资建议</text>
     </view>
 
-    <view class="link-tip">
-        <text class="link-tip-text">小程序内无法直接打开外部网页，点击蓝色标题可复制链接，到浏览器中查看</text>
-        <button class="link-copy-all" wx:if="{{linkCount > 0}}" bindtap="copyAllLinks">复制本页 {{linkCount}} 条链接</button>
-    </view>
-
     <view class="card">
         <text class="card-title">评选规则</text>
         <view class="text">

@@ -7,11 +7,6 @@
         <text class="subtitle">市场概览 / 主线 / 分页入口</text>
     </view>
 
-    <view class="link-tip">
-        <text class="link-tip-text">小程序内无法直接打开外部网页，点击蓝色标题可复制链接，到浏览器中查看</text>
-        <button class="link-copy-all" wx:if="{{linkCount > 0}}" bindtap="copyAllLinks">复制本页 {{linkCount}} 条链接</button>
-    </view>
-
     <view class="card">
         <text class="card-title">一、市场结构与盘面概览</text>
         <view class="metric-grid">

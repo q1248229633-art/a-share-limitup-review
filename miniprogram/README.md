@@ -68,24 +68,6 @@ python scripts/sync-snapshots.py \
   --web-dir "C:/Users/Administrator/.workbuddy/skills/a-share-limitup-review/web"
 ```
 
-## 外链在小程序内如何打开
-
-微信的平台限制（已核实官方文档）：
-
-- `web-view` 的 `src` 仅支持关联的**公众号文章**；其它网页需在小程序管理后台配置业务域名并验证归属
-- **个人类型的小程序暂不支持使用 web-view**
-
-所以外部新闻链接无法在小程序内直接打开，唯一可行路径是**复制链接 → 到浏览器查看**。本项目的处理：
-
-| 层 | 做法 |
-| --- | --- |
-| `utils/format.js` `copyLink` | 兼容 event 对象与字符串两种传参（`bindtap` 传的是 event，不是 URL）；`data` 强制转 string |
-| 能力检测 | `typeof wx.setClipboardData !== 'function'` 时降级为 `wx.showModal` 展示链接全文 |
-| 失败兜底 | `setClipboardData` 的 `fail` 回调同样降级为弹窗 |
-| 一键复制 | daily / picks 页提供「复制本页全部外链」，把当天外链去重后拼成文本一次性复制 |
-
-新增链接交互时请统一走 `utils/format.js`，不要在页面里直接调用 `wx.setClipboardData`。
-
 ## 性能设计
 
 | 手段 | 效果 |
