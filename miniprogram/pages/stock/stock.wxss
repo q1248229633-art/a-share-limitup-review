@@ -1,0 +1,25 @@
+.divider {
+  height: 2rpx;
+  margin: 20rpx 0;
+  background: #f0f1f2;
+}
+
+.risk {
+  color: #8a3b3b;
+}
+
+.tech {
+  padding: 18rpx 0;
+  border-bottom: 2rpx solid #f0f1f2;
+}
+
+.tech:last-child {
+  border-bottom: none;
+}
+
+.tech-title {
+  display: block;
+  margin-bottom: 8rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+}

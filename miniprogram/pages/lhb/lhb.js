@@ -1,0 +1,56 @@
+var store = require('../../utils/store.js');
+var fmt = require('../../utils/format.js');
+var dates = require('../../utils/dates.js');
+
+Page({
+    data: {
+        date: '',
+        strip: [],
+        rows: [],
+        viewState: 'loading'
+    },
+
+    onLoad: function (query) {
+        var date = dates.resolveDate({ query: query });
+        var snap = date ? store.get(date) : null;
+        if (!snap) {
+            this.setData({ viewState: 'empty' });
+            return;
+        }
+        var rows = (snap.lhb || []).map(function (r) {
+            var net = r.net;
+            return {
+                code: r.code,
+                name: r.name,
+                buy: fmt.num(r.buy, 0),
+                sell: fmt.num(r.sell, 0),
+                net: net === null || net === undefined ? '未核实' : fmt.num(net, 0),
+                netClass: net === null || net === undefined ? '' : (net >= 0 ? 'up' : 'down'),
+                buyStruct: r.buyStruct || '—',
+                sellStruct: r.sellStruct || '—',
+                note: r.note || '—'
+            };
+        });
+        this.setData({
+            date: date,
+            strip: dates.stripData(date),
+            rows: rows,
+            viewState: 'ready'
+        });
+    },
+
+    onShow: function () {
+        var date = dates.resolveDate({});
+        if (date && date !== this.data.date) {
+            this.onLoad({ date: date });
+        } else {
+            this.setData({ strip: dates.stripData(this.data.date) });
+        }
+    },
+
+    onDateChange: function (event) {
+        dates.switchDate(event.detail.date, { reload: true });
+    },
+
+    copyLink: fmt.copyLink
+});

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "当日速览",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

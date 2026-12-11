@@ -1,0 +1,61 @@
+.tech-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tech-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx;
+}
+
+.tech-head-hover {
+  background: #f7f8fa;
+}
+
+.tech-head-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.tech-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+.tech-code {
+  font-size: 24rpx;
+  color: #8f959e;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.tech-chevron {
+  font-size: 32rpx;
+  color: #8f959e;
+  transition: transform .25s ease-out;
+}
+
+.tech-chevron-open {
+  transform: rotate(180deg);
+}
+
+.tech-body {
+  padding: 0 24rpx 24rpx;
+  border-top: 1rpx solid #eef0f3;
+}
+
+.tech-sec {
+  padding-top: 20rpx;
+}
+
+.tech-sec-title {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1769e0;
+  margin-bottom: 8rpx;
+}

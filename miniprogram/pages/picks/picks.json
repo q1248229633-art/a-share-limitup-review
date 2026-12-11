@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "优选三只",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

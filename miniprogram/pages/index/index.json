@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "涨停复盘",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

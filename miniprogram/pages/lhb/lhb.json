@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "龙虎榜",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

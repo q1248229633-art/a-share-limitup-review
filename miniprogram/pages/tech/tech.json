@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "技术深度",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

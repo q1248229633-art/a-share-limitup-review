@@ -1,0 +1,66 @@
+var store = require('../../utils/store.js');
+var fmt = require('../../utils/format.js');
+var dates = require('../../utils/dates.js');
+
+Page({
+    data: {
+        date: '',
+        strip: [],
+        rulesSegs: [],
+        introSegs: [],
+        picks: [],
+        summarySegs: [],
+        viewState: 'loading'
+    },
+
+    onLoad: function (query) {
+        var date = dates.resolveDate({ query: query });
+        var snap = date ? store.get(date) : null;
+        if (!snap) {
+            this.setData({ viewState: 'empty' });
+            return;
+        }
+        var meta = snap.pickMeta || {};
+        var picks = (snap.picks || []).map(function (p, idx) {
+            return {
+                rank: idx + 1,
+                name: p.name,
+                code: p.code,
+                whySegs: fmt.segments(p.why),
+                riskSegs: (p.risks || []).map(function (r) { return fmt.segments(r); }),
+                operationSegs: fmt.segments(p.operation),
+                checklist: p.checklist || []
+            };
+        });
+        this.setData({
+            date: date,
+            strip: dates.stripData(date),
+            rulesSegs: fmt.segments(meta.rules),
+            introSegs: fmt.segments(meta.intro),
+            picks: picks,
+            summarySegs: fmt.segments(meta.summary),
+            viewState: 'ready'
+        });
+    },
+
+    onShow: function () {
+        var date = dates.resolveDate({});
+        if (date && date !== this.data.date) {
+            this.onLoad({ date: date });
+        } else {
+            this.setData({ strip: dates.stripData(this.data.date) });
+        }
+    },
+
+    onDateChange: function (event) {
+        dates.switchDate(event.detail.date, { reload: true });
+    },
+
+    copyLink: fmt.copyLink,
+
+    goStock: function (event) {
+        var code = event.currentTarget.dataset.code;
+        if (!code) return;
+        wx.navigateTo({ url: '/pages/stock/stock?code=' + code + '&date=' + this.data.date });
+    }
+});

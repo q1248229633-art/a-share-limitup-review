@@ -1,0 +1,58 @@
+.strip {
+  background: #ffffff;
+  border-bottom: 1rpx solid #e8eaed;
+  padding: 16rpx 0 12rpx;
+}
+
+.strip-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.strip-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 0 24rpx;
+}
+
+.strip-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 104rpx;
+  padding: 12rpx 18rpx;
+  border: 1rpx solid #e8eaed;
+  border-radius: 14rpx;
+  background: #f7f8fa;
+  transition: transform .2s ease-out, background .2s;
+}
+
+.strip-item-hover {
+  transform: translateY(-2rpx);
+}
+
+.strip-item-active {
+  background: #1769e0;
+  border-color: #1769e0;
+}
+
+.strip-date {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1f2329;
+  line-height: 1.3;
+}
+
+.strip-week {
+  font-size: 20rpx;
+  color: #8f959e;
+  line-height: 1.3;
+  margin-top: 2rpx;
+}
+
+.strip-item-active .strip-date,
+.strip-item-active .strip-week {
+  color: #ffffff;
+}

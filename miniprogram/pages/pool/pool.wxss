@@ -1,0 +1,31 @@
+.stock {
+  padding: 24rpx;
+}
+
+.stock-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12rpx;
+}
+
+.stock-name {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.stock-code {
+  margin: 0 16rpx;
+  color: #8a9099;
+  font-size: 24rpx;
+}
+
+.stock-line {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 6rpx;
+  color: #646a73;
+  font-size: 23rpx;
+  line-height: 1.6;
+}

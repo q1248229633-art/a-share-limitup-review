@@ -1,0 +1,9 @@
+{
+  "name": "zt-review-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A股涨停复盘速览小程序",
+  "dependencies": {
+    "@tencent-ai/workbuddy-analytics": "^0.1.1"
+  }
+}

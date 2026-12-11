@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "涨停池",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

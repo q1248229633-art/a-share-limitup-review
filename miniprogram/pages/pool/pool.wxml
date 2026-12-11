@@ -1,0 +1,47 @@
+<view class="page" wx:if="{{viewState === 'ready'}}">
+    <date-strip days="{{strip}}" current="{{date}}" bind:change="onDateChange" />
+
+    <view class="hero">
+        <text class="eyebrow">LIMIT-UP POOL · {{date}}</text>
+        <text class="title">涨停池全表</text>
+        <text class="subtitle">共 {{all.length}} 只 · 当前显示 {{visible.length}} 只</text>
+    </view>
+
+    <view class="search-bar">
+        <input class="search-input" placeholder="搜索代码 / 名称 / 板块" bindinput="onKeyword" value="{{keyword}}" />
+    </view>
+
+    <view class="filter-bar">
+        <view class="filter-chip {{filter === 'all' ? 'filter-chip-active' : ''}}" data-filter="all" bindtap="onFilter">全部</view>
+        <view class="filter-chip {{filter === 'lianban' ? 'filter-chip-active' : ''}}" data-filter="lianban" bindtap="onFilter">连板</view>
+        <view class="filter-chip {{filter === 'deep' ? 'filter-chip-active' : ''}}" data-filter="deep" bindtap="onFilter">深度子集</view>
+        <view class="filter-chip {{filter === 'st' ? 'filter-chip-active' : ''}}" data-filter="st" bindtap="onFilter">ST</view>
+    </view>
+
+    <view class="empty" wx:if="{{visible.length === 0}}">没有匹配的标的。</view>
+
+    <view class="card stock" wx:for="{{visible}}" wx:for-item="p" wx:key="code" bindtap="goStock" data-code="{{p.code}}">
+        <view class="stock-head">
+            <text class="stock-name">{{p.name}}</text>
+            <text class="stock-code">{{p.code}}</text>
+            <text class="tag tag-up" wx:if="{{p.board >= 2}}">{{p.board}} 板</text>
+            <text class="tag" wx:else>首板</text>
+            <text class="tag tag-warn" wx:if="{{p.deep}}">深度</text>
+            <text class="tag tag-warn" wx:if="{{p.st}}">ST</text>
+        </view>
+        <view class="stock-line">
+            <text>{{p.theme}}</text>
+            <text>收盘 {{p.px}} · {{p.zdp}} · 换手 {{p.hs}}</text>
+        </view>
+        <view class="stock-line">
+            <text>封单 {{p.seal}} · 流通 {{p.cap}} · 3日 {{p.cum}}</text>
+            <text>首封 {{p.first}} · 炸 {{p.zbc}} · {{p.quality}} · {{p.conf}}</text>
+        </view>
+    </view>
+
+    <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty">该日期快照不可用。</view>
+</view>

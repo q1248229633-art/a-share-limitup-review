@@ -1,0 +1,54 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/daily/daily",
+    "pages/pool/pool",
+    "pages/picks/picks",
+    "pages/tech/tech",
+    "pages/lhb/lhb",
+    "pages/review/review",
+    "pages/stock/stock"
+  ],
+  "window": {
+    "navigationBarTitleText": "涨停复盘",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#8f959e",
+    "selectedColor": "#1769e0",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "速览",
+        "iconPath": "images/tab-home.png",
+        "selectedIconPath": "images/tab-home.png"
+      },
+      {
+        "pagePath": "pages/pool/pool",
+        "text": "涨停池",
+        "iconPath": "images/tab-pool.png",
+        "selectedIconPath": "images/tab-pool.png"
+      },
+      {
+        "pagePath": "pages/picks/picks",
+        "text": "优选",
+        "iconPath": "images/tab-picks.png",
+        "selectedIconPath": "images/tab-picks.png"
+      },
+      {
+        "pagePath": "pages/review/review",
+        "text": "复核",
+        "iconPath": "images/tab-review.png",
+        "selectedIconPath": "images/tab-review.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

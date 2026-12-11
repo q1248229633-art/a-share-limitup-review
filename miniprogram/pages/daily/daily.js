@@ -1,0 +1,78 @@
+var store = require('../../utils/store.js');
+var fmt = require('../../utils/format.js');
+var dates = require('../../utils/dates.js');
+
+Page({
+    data: {
+        date: '',
+        strip: [],
+        market: null,
+        structureSegs: [],
+        footnoteSegs: [],
+        themes: [],
+        viewState: 'loading'
+    },
+
+    onLoad: function (query) {
+        var date = dates.resolveDate({ query: query });
+        var snap = date ? store.get(date) : null;
+        if (!snap) {
+            this.setData({ viewState: 'empty' });
+            return;
+        }
+        var themes = (snap.themes || []).map(function (row) {
+            return {
+                name: row[0],
+                count: row[1],
+                leaders: row[2],
+                catalystSegs: fmt.segments(row[3]),
+                conf: row[4],
+                riskSegs: fmt.segments(row[5])
+            };
+        });
+        this.setData({
+            date: date,
+            strip: dates.stripData(date),
+            market: snap.meta.market,
+            structureSegs: fmt.segments(snap.meta.market.structure_judgement),
+            footnoteSegs: fmt.segments(snap.meta.market.footnote),
+            themes: themes,
+            viewState: 'ready'
+        });
+    },
+
+    onShow: function () {
+        var date = dates.resolveDate({});
+        if (date && date !== this.data.date) {
+            this.onLoad({ date: date });
+        } else {
+            this.setData({ strip: dates.stripData(this.data.date) });
+        }
+    },
+
+    onDateChange: function (event) {
+        dates.switchDate(event.detail.date, { reload: true });
+    },
+
+    goPool: function () {
+        wx.switchTab({ url: '/pages/pool/pool' });
+    },
+
+    goTech: function () {
+        wx.navigateTo({ url: '/pages/tech/tech?date=' + this.data.date });
+    },
+
+    goLhb: function () {
+        wx.navigateTo({ url: '/pages/lhb/lhb?date=' + this.data.date });
+    },
+
+    goReview: function () {
+        wx.switchTab({ url: '/pages/review/review' });
+    },
+
+    goPicks: function () {
+        wx.switchTab({ url: '/pages/picks/picks' });
+    },
+
+    copyLink: fmt.copyLink
+});

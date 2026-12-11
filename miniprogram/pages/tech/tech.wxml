@@ -1,0 +1,42 @@
+<view class="page" wx:if="{{viewState === 'ready'}}">
+    <date-strip days="{{strip}}" current="{{date}}" bind:change="onDateChange" />
+
+    <view class="hero">
+        <text class="eyebrow">TECHNICAL DEPTH · {{date}}</text>
+        <text class="title">技术形态深度</text>
+        <text class="subtitle">连板股 / 封成质量较差者 / 各主线代表 · 共 {{cards.length}} 只 · 点击展开五段结构与次日观察建议</text>
+    </view>
+
+    <view class="empty" wx:if="{{cards.length === 0}}">当日没有技术深度标的。</view>
+
+    <view class="card tech-card {{openIndex === item.idx ? 'tech-card-open' : ''}}" wx:for="{{cards}}" wx:key="code">
+        <view class="tech-head" data-index="{{item.idx}}" bindtap="toggle" hover-class="tech-head-hover" hover-stay-time="80">
+            <view class="tech-head-main">
+                <text class="tech-name">{{item.name}}</text>
+                <text class="tech-code">{{item.code}}</text>
+                <text class="tag tag-up" wx:if="{{item.board >= 2}}">{{item.boardText}}</text>
+                <text class="tag" wx:else>{{item.boardText}}</text>
+            </view>
+            <text class="tech-chevron {{openIndex === item.idx ? 'tech-chevron-open' : ''}}">⌄</text>
+        </view>
+
+        <view class="tech-body" wx:if="{{openIndex === item.idx}}">
+            <view class="tech-sec" wx:for="{{item.sections}}" wx:for-item="sec" wx:key="title">
+                <text class="tech-sec-title">{{sec.title}}</text>
+                <view class="text">
+                    <block wx:for="{{sec.segs}}" wx:for-item="seg" wx:key="index">
+                        <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                        <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+                    </block>
+                </view>
+            </view>
+            <button class="primary-button" bindtap="goStock" data-code="{{item.code}}">查看个股详情</button>
+        </view>
+    </view>
+
+    <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty">该日期快照不可用。</view>
+</view>

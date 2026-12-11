@@ -1,0 +1,51 @@
+<view class="page" wx:if="{{viewState === 'ready'}}">
+    <date-strip days="{{strip}}" current="{{date}}" bind:change="onDateChange" />
+
+    <view class="hero">
+        <text class="eyebrow">DRAGON-TIGER LIST · {{date}}</text>
+        <text class="title">涨停池龙虎榜</text>
+        <text class="subtitle">仅统计当日涨停池内上榜标的 · 共 {{rows.length}} 只</text>
+    </view>
+
+    <view class="empty" wx:if="{{rows.length === 0}}">本日涨停池无龙虎上榜。</view>
+
+    <view class="card lhb" wx:for="{{rows}}" wx:key="code">
+        <view class="stock-head">
+            <text class="stock-name">{{item.name}}</text>
+            <text class="stock-code">{{item.code}}</text>
+        </view>
+        <view class="lhb-nums">
+            <view class="lhb-cell">
+                <text class="lhb-label">买额(万)</text>
+                <text class="lhb-value">{{item.buy}}</text>
+            </view>
+            <view class="lhb-cell">
+                <text class="lhb-label">卖额(万)</text>
+                <text class="lhb-value">{{item.sell}}</text>
+            </view>
+            <view class="lhb-cell">
+                <text class="lhb-label">净额(万)</text>
+                <text class="lhb-value {{item.netClass}}">{{item.net}}</text>
+            </view>
+        </view>
+        <view class="divider"></view>
+        <view class="lhb-row">
+            <text class="lhb-label">买方结构</text>
+            <text class="lhb-text">{{item.buyStruct}}</text>
+        </view>
+        <view class="lhb-row">
+            <text class="lhb-label">卖方结构</text>
+            <text class="lhb-text">{{item.sellStruct}}</text>
+        </view>
+        <view class="lhb-row">
+            <text class="lhb-label">要点</text>
+            <text class="lhb-text risk">{{item.note}}</text>
+        </view>
+    </view>
+
+    <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty">该日期快照不可用。</view>
+</view>

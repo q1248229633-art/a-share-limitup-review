@@ -1,0 +1,77 @@
+<view class="page">
+    <date-strip days="{{strip}}" current="{{currentDate}}" bind:change="onDateChange" />
+
+    <view class="hero">
+        <text class="eyebrow">A-SHARE LIMIT-UP REVIEW</text>
+        <text class="title">涨停复盘速览</text>
+        <text class="subtitle">公开信息整理 · 每日收盘快照 · 不构成投资建议</text>
+    </view>
+
+    <view class="card" wx:if="{{viewState === 'ready'}}">
+        <text class="card-title">{{currentDate}} 盘面概览</text>
+        <view class="metric-grid">
+            <view class="metric">
+                <text class="metric-label">涨停家数</text>
+                <text class="metric-value up">{{market.zt_count}}</text>
+            </view>
+            <view class="metric">
+                <text class="metric-label">跌停家数</text>
+                <text class="metric-value down">{{market.dt_count}}</text>
+            </view>
+            <view class="metric">
+                <text class="metric-label">封板率</text>
+                <text class="metric-value">{{market.seal_rate}}</text>
+            </view>
+            <view class="metric">
+                <text class="metric-label">连板梯队</text>
+                <text class="metric-value">{{market.ladder}}</text>
+            </view>
+            <view class="metric">
+                <text class="metric-label">晋级率</text>
+                <text class="metric-value">{{market.promotion}}</text>
+            </view>
+            <view class="metric">
+                <text class="metric-label">涨跌家数</text>
+                <text class="metric-value">{{market.updown}}</text>
+            </view>
+        </view>
+        <view class="divider"></view>
+        <view class="text">
+            <block wx:for="{{structureSegs}}" wx:key="index">
+                <text wx:if="{{item.type === 'text'}}">{{item.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{item.url}}">{{item.text}}</text>
+            </block>
+        </view>
+        <button class="primary-button" bindtap="goDaily" data-date="{{currentDate}}">查看当日速览</button>
+        <view class="entry-grid">
+            <view class="entry" bindtap="goTech">
+                <text class="entry-title">技术形态深度</text>
+                <text class="entry-sub">五段结构 · 次日观察建议</text>
+            </view>
+            <view class="entry" bindtap="goLhb">
+                <text class="entry-title">龙虎榜</text>
+                <text class="entry-sub">买卖席位结构</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="card" wx:if="{{viewState === 'ready'}}">
+        <text class="card-title">历史快照</text>
+        <view class="row" wx:for="{{days}}" wx:key="date" bindtap="goDaily" data-date="{{item.date}}">
+            <view class="row-main">
+                <text class="row-title">{{item.date}}</text>
+                <text class="row-sub">涨停 {{item.zt}} · 跌停 {{item.dt}} · 封板率 {{item.seal}}</text>
+            </view>
+            <text class="arrow">›</text>
+        </view>
+    </view>
+
+    <view class="card" wx:if="{{viewState === 'ready'}}">
+        <text class="card-title">数据说明</text>
+        <text class="muted">家数口径以 iFinD 为主，冲突在完整报告脚注列示；ST 触及源内涨停价入池并单独标注，涨跌幅限制口径待业务确认。iFinD 1 分钟高频仅支持当日，历史封板结构按公开接口降级近似；北向逐日与 Level-2 逐笔不可得。快照更新时间：{{updatedAt}}</text>
+    </view>
+
+    <view class="empty" wx:if="{{viewState === 'empty'}}">暂无快照数据，请先运行归档脚本。</view>
+
+    <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
+</view>

@@ -1,0 +1,49 @@
+.lhb {
+  margin-bottom: 20rpx;
+}
+
+.lhb-nums {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.lhb-cell {
+  flex: 1;
+  background: #f7f8fa;
+  border-radius: 12rpx;
+  padding: 14rpx 16rpx;
+}
+
+.lhb-label {
+  display: block;
+  font-size: 22rpx;
+  color: #8f959e;
+}
+
+.lhb-value {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lhb-row {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 12rpx;
+}
+
+.lhb-row .lhb-label {
+  flex-shrink: 0;
+  width: 140rpx;
+  margin-top: 4rpx;
+}
+
+.lhb-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #1f2329;
+  line-height: 1.6;
+}

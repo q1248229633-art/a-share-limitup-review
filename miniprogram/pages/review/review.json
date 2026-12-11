@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "次日复核",
+  "usingComponents": {
+    "date-strip": "/components/date-strip/date-strip"
+  }
+}

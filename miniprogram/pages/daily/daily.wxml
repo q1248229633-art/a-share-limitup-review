@@ -1,0 +1,88 @@
+<view class="page" wx:if="{{viewState === 'ready'}}">
+    <date-strip days="{{strip}}" current="{{date}}" bind:change="onDateChange" />
+
+    <view class="hero">
+        <text class="eyebrow">DAILY REVIEW · {{date}}</text>
+        <text class="title">{{date}} 涨停复盘</text>
+        <text class="subtitle">市场概览 / 主线 / 分页入口</text>
+    </view>
+
+    <view class="card">
+        <text class="card-title">一、市场结构与盘面概览</text>
+        <view class="metric-grid">
+            <view class="metric"><text class="metric-label">涨停 / 跌停</text><text class="metric-value up">{{market.zt_count}} / {{market.dt_count}}</text></view>
+            <view class="metric"><text class="metric-label">炸板 / 封板率</text><text class="metric-value">{{market.broken_count}} · {{market.seal_rate}}</text></view>
+            <view class="metric"><text class="metric-label">成交额</text><text class="metric-value">{{market.amount}}</text></view>
+            <view class="metric"><text class="metric-label">三大指数</text><text class="metric-value">{{market.indices}}</text></view>
+            <view class="metric"><text class="metric-label">连板梯队</text><text class="metric-value">{{market.ladder}}</text></view>
+            <view class="metric"><text class="metric-label">涨跌家数</text><text class="metric-value">{{market.updown}}</text></view>
+        </view>
+        <view class="divider"></view>
+        <view class="text">
+            <block wx:for="{{structureSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+        <view class="divider"></view>
+        <view class="muted">
+            <block wx:for="{{footnoteSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+    </view>
+
+    <view class="card">
+        <text class="card-title">二、主线表</text>
+        <view class="theme" wx:for="{{themes}}" wx:for-item="theme" wx:key="name">
+            <view class="theme-head">
+                <text class="theme-name">{{theme.name}}</text>
+                <text class="tag">{{theme.count}} 只 · 确认度 {{theme.conf}}</text>
+            </view>
+            <text class="muted">核心：{{theme.leaders}}</text>
+            <view class="text">
+                <block wx:for="{{theme.catalystSegs}}" wx:for-item="seg" wx:key="index">
+                    <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                    <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+                </block>
+            </view>
+            <view class="muted risk">
+                <block wx:for="{{theme.riskSegs}}" wx:for-item="seg" wx:key="index">
+                    <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                    <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+                </block>
+            </view>
+        </view>
+    </view>
+
+    <view class="section-title">三、分页入口</view>
+    <view class="entry-grid">
+        <view class="entry" bindtap="goPool">
+            <text class="entry-title">涨停池全表</text>
+            <text class="entry-sub">全部标的 · 资金封板 · 可筛选</text>
+        </view>
+        <view class="entry" bindtap="goTech">
+            <text class="entry-title">技术形态深度</text>
+            <text class="entry-sub">五段结构 · 次日观察建议</text>
+        </view>
+        <view class="entry" bindtap="goLhb">
+            <text class="entry-title">龙虎榜</text>
+            <text class="entry-sub">买卖席位结构</text>
+        </view>
+        <view class="entry" bindtap="goReview">
+            <text class="entry-title">次日复核</text>
+            <text class="entry-sub">昨池次日收盘表现</text>
+        </view>
+        <view class="entry" bindtap="goPicks">
+            <text class="entry-title">优选三只</text>
+            <text class="entry-sub">入选理由 · 风险 · 核对清单</text>
+        </view>
+    </view>
+
+    <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty">该日期快照不可用。</view>
+</view>

@@ -1,0 +1,79 @@
+<view class="page" wx:if="{{viewState === 'ready'}}">
+    <date-strip days="{{strip}}" current="{{date}}" bind:change="onDateChange" />
+
+    <view class="hero">
+        <text class="eyebrow">TOP THREE · {{date}}</text>
+        <text class="title">优选三只与操作建议</text>
+        <text class="subtitle">基于当日公开数据的情景推演 · 非荐股 · 不构成投资建议</text>
+    </view>
+
+    <view class="card">
+        <text class="card-title">评选规则</text>
+        <view class="text">
+            <block wx:for="{{rulesSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+        <view class="divider"></view>
+        <view class="text">
+            <block wx:for="{{introSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+    </view>
+
+    <view class="card pick" wx:for="{{picks}}" wx:key="code">
+        <text class="pick-rank">优选 {{item.rank}}</text>
+        <view class="pick-head">
+            <text class="pick-name">{{item.name}}</text>
+            <text class="pick-code">{{item.code}}</text>
+        </view>
+
+        <text class="pick-label">入选理由</text>
+        <view class="text">
+            <block wx:for="{{item.whySegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+
+        <text class="pick-label">关键风险</text>
+        <view class="text risk" wx:for="{{item.riskSegs}}" wx:for-item="riskItem" wx:key="index">
+            <block wx:for="{{riskItem}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">· {{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">· {{seg.text}}</text>
+            </block>
+        </view>
+
+        <text class="pick-label">操作建议</text>
+        <view class="text op">
+            <block wx:for="{{item.operationSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+
+        <text class="pick-label">次日盘面核对清单</text>
+        <view class="text" wx:for="{{item.checklist}}" wx:for-item="check" wx:key="index">· {{check}}</view>
+
+        <button class="secondary-button" bindtap="goStock" data-code="{{item.code}}">查看个股详情</button>
+    </view>
+
+    <view class="card">
+        <text class="card-title">总评</text>
+        <view class="text">
+            <block wx:for="{{summarySegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+    </view>
+
+    <view class="disclaimer">以上为基于公开数据的情景推演与操作备忘，不构成投资建议；市场有风险，决策自负。</view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty">该日期快照不可用。</view>
+</view>
