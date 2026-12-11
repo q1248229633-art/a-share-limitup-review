@@ -26,6 +26,11 @@ for root, dirs, files in os.walk(ROOT):
 
 app = json.load(open(os.path.join(ROOT, 'app.json'), encoding='utf-8'))
 
+# lazyCodeLoading 与分包共存会导致分包页面路由注册失败（社区已知问题），
+# 表现为 navigateTo:fail 未找到页面。本项目使用分包，因此禁用该配置。
+if app.get('lazyCodeLoading'):
+    warnings.append('app.json 启用了 lazyCodeLoading，与分包共存会导致分包页跳转失败，建议移除')
+
 # ---------- 2. 页面四件套 + 组件注册 ----------
 for page in app.get('pages', []):
     for ext in ('js', 'wxml', 'wxss', 'json'):
@@ -197,6 +202,25 @@ check_index(os.path.join(ROOT, 'data', 'index.js'), os.path.join(ROOT, 'data', '
 for s in sub_roots:
     check_index(os.path.join(ROOT, s, 'data', 'index.js'), os.path.join(ROOT, s, 'data'),
                 ('tech', 'detail'), '分包 ' + s)
+
+# ---------- 8. routes.js 与 app.json 一致性 ----------
+# routes.js 是 app.json 的运行时镜像，跳转预检依赖它；两者不一致会导致误判。
+routes_path = os.path.join(ROOT, 'utils', 'routes.js')
+if os.path.exists(routes_path):
+    text = open(routes_path, encoding='utf-8').read()
+    main_in_js = re.findall(r"'(pages/[^']+)'", text.split('var SUB_PACKAGES')[0])
+    if main_in_js != list(app.get('pages', [])):
+        errors.append('utils/routes.js 的 MAIN_PAGES 与 app.json pages 不一致:\n    js=%s\n    json=%s'
+                      % (main_in_js, list(app.get('pages', []))))
+    # 分包声明
+    for sub in (app.get('subPackages', []) or app.get('subpackages', []) or []):
+        if ("'%s'" % sub.get('root')) not in text:
+            errors.append('utils/routes.js 缺少分包 root: %s' % sub.get('root'))
+        for page in sub.get('pages', []):
+            if ("'%s'" % page) not in text:
+                errors.append('utils/routes.js 缺少分包页面: %s' % page)
+else:
+    warnings.append('缺少 utils/routes.js（跳转预检不可用）')
 
 print('STATIC_CHECK', 'PASS' if not errors else 'FAIL')
 print('检查项：JSON / 页面四件套 / 组件注册 / tabBar / 浏览器 API / require / 事件绑定 / 快照完整性')

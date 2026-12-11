@@ -1,6 +1,7 @@
 var store = require('../../utils/store.js');
 var fmt = require('../../utils/format.js');
 var dates = require('../../utils/dates.js');
+var nav = require('../../utils/nav.js');
 
 Page({
     data: {
@@ -68,11 +69,11 @@ Page({
     },
 
     goTech: function () {
-        wx.navigateTo({ url: '/pkg-analysis/pages/tech/tech?date=' + this.data.date });
+        nav.go('/pkg-analysis/pages/tech/tech', { date: this.data.date });
     },
 
     goLhb: function () {
-        wx.navigateTo({ url: '/pages/lhb/lhb?date=' + this.data.date });
+        nav.go('/pages/lhb/lhb', { date: this.data.date });
     },
 
     goReview: function () {

@@ -1,6 +1,7 @@
 var store = require('../../utils/store.js');
 var fmt = require('../../utils/format.js');
 var dates = require('../../utils/dates.js');
+var nav = require('../../utils/nav.js');
 var listUtil = require('../../utils/list.js');
 
 Page({
@@ -115,6 +116,6 @@ Page({
 
     goStock: function (event) {
         var code = event.currentTarget.dataset.code;
-        wx.navigateTo({ url: '/pkg-analysis/pages/stock/stock?date=' + this.data.date + '&code=' + code });
+        nav.go('/pkg-analysis/pages/stock/stock', { date: this.data.date, code: code });
     }
 });

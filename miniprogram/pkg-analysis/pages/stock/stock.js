@@ -2,6 +2,7 @@ var store = require('../../utils/analysisStore.js');   // 分包数据：tech / 
 var core = require('../../../utils/store.js');          // 主包数据：pool / lhb（分包可 require 主包）
 var fmt = require('../../../utils/format.js');
 var dates = require('../../../utils/dates.js');
+var nav = require('../../../utils/nav.js');
 
 Page({
     data: {
