@@ -115,6 +115,6 @@ Page({
 
     goStock: function (event) {
         var code = event.currentTarget.dataset.code;
-        wx.navigateTo({ url: '/pages/stock/stock?date=' + this.data.date + '&code=' + code });
+        wx.navigateTo({ url: '/pkg-analysis/pages/stock/stock?date=' + this.data.date + '&code=' + code });
     }
 });

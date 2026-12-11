@@ -1,7 +1,7 @@
-var store = require('../../utils/store.js');
-var fmt = require('../../utils/format.js');
-var dates = require('../../utils/dates.js');
-var listUtil = require('../../utils/list.js');
+var store = require('../../utils/analysisStore.js');
+var fmt = require('../../../utils/format.js');
+var dates = require('../../../utils/dates.js');
+var listUtil = require('../../../utils/list.js');
 
 Page({
     data: {
@@ -117,6 +117,6 @@ Page({
     goStock: function (event) {
         var code = event.currentTarget.dataset.code;
         if (!code) return;
-        wx.navigateTo({ url: '/pages/stock/stock?code=' + code + '&date=' + this.data.date });
+        wx.navigateTo({ url: '/pkg-analysis/pages/stock/stock?code=' + code + '&date=' + this.data.date });
     }
 });

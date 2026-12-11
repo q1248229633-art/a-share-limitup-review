@@ -1,6 +1,7 @@
-var store = require('../../utils/store.js');
-var fmt = require('../../utils/format.js');
-var dates = require('../../utils/dates.js');
+var store = require('../../utils/analysisStore.js');   // 分包数据：tech / detail
+var core = require('../../../utils/store.js');          // 主包数据：pool / lhb（分包可 require 主包）
+var fmt = require('../../../utils/format.js');
+var dates = require('../../../utils/dates.js');
 
 Page({
     data: {
@@ -18,27 +19,28 @@ Page({
 
     onLoad: function (query) {
         var date = dates.resolveDate({ query: query });
-        var snap = date ? store.get(date) : null;
-        if (!snap) {
+        var snap = date ? store.get(date) : null;        // 分包：tech / detail
+        var base = date ? core.get(date) : null;          // 主包：pool / lhb
+        if (!snap || !base) {
             this.setData({ viewState: 'empty' });
             return;
         }
         var code = query.code;
         var stock = null;
-        for (var i = 0; i < snap.pool.length; i++) {
-            if (snap.pool[i].code === code) { stock = snap.pool[i]; break; }
+        for (var i = 0; i < base.pool.length; i++) {
+            if (base.pool[i].code === code) { stock = base.pool[i]; break; }
         }
         if (!stock) {
             this.setData({ viewState: 'empty' });
             return;
         }
         var tech = null;
-        for (var j = 0; j < snap.tech.length; j++) {
+        for (var j = 0; j < (snap.tech || []).length; j++) {
             if (snap.tech[j].code === code) { tech = snap.tech[j]; break; }
         }
         var lhb = null;
-        for (var k = 0; k < snap.lhb.length; k++) {
-            if (snap.lhb[k].code === code) { lhb = snap.lhb[k]; break; }
+        for (var k = 0; k < base.lhb.length; k++) {
+            if (base.lhb[k].code === code) { lhb = base.lhb[k]; break; }
         }
         var f3 = stock.f3 || [];
         var metrics = [

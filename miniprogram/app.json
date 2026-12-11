@@ -4,11 +4,25 @@
     "pages/daily/daily",
     "pages/pool/pool",
     "pages/picks/picks",
-    "pages/tech/tech",
     "pages/lhb/lhb",
-    "pages/review/review",
-    "pages/stock/stock"
+    "pages/review/review"
   ],
+  "subPackages": [
+    {
+      "root": "pkg-analysis",
+      "name": "analysis",
+      "pages": [
+        "pages/tech/tech",
+        "pages/stock/stock"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["analysis"]
+    }
+  },
   "window": {
     "navigationBarTitleText": "涨停复盘",
     "navigationBarBackgroundColor": "#ffffff",

@@ -68,7 +68,7 @@ Page({
     },
 
     goTech: function () {
-        wx.navigateTo({ url: '/pages/tech/tech?date=' + this.data.date });
+        wx.navigateTo({ url: '/pkg-analysis/pages/tech/tech?date=' + this.data.date });
     },
 
     goLhb: function () {

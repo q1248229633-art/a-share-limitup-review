@@ -57,6 +57,56 @@ else:
     if len(tabbar.get('list', [])) < 2:
         errors.append('tabBar 至少需要 2 项')
 
+# ---------- 3b. 分包结构 ----------
+# 微信规则：tabBar 页必须在主包；分包可 require 主包，主包不能 require 分包。
+main_pages = set(app.get('pages', []))
+sub_roots = []
+sub_names = []
+for sub in app.get('subPackages', []) or app.get('subpackages', []) or []:
+    root = sub.get('root')
+    if not root:
+        errors.append('分包缺少 root')
+        continue
+    sub_roots.append(root)
+    if sub.get('name'):
+        sub_names.append(sub['name'])
+    if root in main_pages:
+        errors.append('分包 root 与主包页面冲突: %s' % root)
+    for page in sub.get('pages', []):
+        pdir = os.path.join(ROOT, root, os.path.dirname(page))
+        pbase = os.path.join(ROOT, root, page)
+        for ext in ('js', 'wxml', 'wxss', 'json'):
+            if not os.path.exists(pbase + '.' + ext):
+                errors.append('分包页面缺文件 %s' % rel(pbase + '.' + ext))
+        # 分包页不能被误留在主包
+        if os.path.exists(os.path.join(ROOT, page + '.js')):
+            errors.append('页面同时存在于主包与分包: %s' % page)
+    # 预下载配置指向的分包必须存在（可用 root 或 name 引用）
+for trigger, rule in (app.get('preloadRule') or {}).items():
+    for pkg in rule.get('packages', []):
+        if pkg not in sub_roots and pkg not in sub_names:
+            errors.append('preloadRule 指向未声明分包: %s' % pkg)
+
+# 主包不能 require 分包内的文件（微信硬规则）
+for root, dirs, files in os.walk(ROOT):
+    dirs[:] = [d for d in dirs if d not in ('node_modules', '.workbuddy') and d not in sub_roots]
+    if any(root == os.path.join(ROOT, s) or root.startswith(os.path.join(ROOT, s) + os.sep) for s in sub_roots):
+        continue
+    for name in files:
+        if not name.endswith('.js'):
+            continue
+        path = os.path.join(root, name)
+        text = open(path, encoding='utf-8').read()
+        for match in re.finditer(r"require\('([^']+)'\)", text):
+            r = match.group(1)
+            if not r.startswith('.'):
+                continue
+            base = os.path.normpath(os.path.join(root, r))
+            for s in sub_roots:
+                sub_base = os.path.join(ROOT, s)
+                if base == sub_base or base.startswith(sub_base + os.sep):
+                    errors.append('主包引用了分包文件 %s -> %s（微信不允许）' % (rel(path), r))
+
 # ---------- 4. 组件目录四件套 ----------
 comp_root = os.path.join(ROOT, 'components')
 if os.path.isdir(comp_root):
@@ -69,8 +119,9 @@ if os.path.isdir(comp_root):
                 errors.append('组件缺少文件 %s' % rel(os.path.join(cdir, name + '.' + ext)))
 
 # ---------- 5. 浏览器 API 与 require 路径 ----------
+SKIP_DIRS = ('node_modules', '.workbuddy', 'data', 'core')
 for root, dirs, files in os.walk(ROOT):
-    dirs[:] = [d for d in dirs if d not in ('node_modules', '.workbuddy', 'data')]
+    dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
     for name in files:
         if not name.endswith('.js'):
             continue
@@ -110,15 +161,17 @@ for root, dirs, files in os.walk(ROOT):
                 continue
             errors.append('事件未实现 %s -> %s' % (rel(wxml_path), handler))
 
-# ---------- 7. 快照数据完整性 ----------
-data_index = os.path.join(ROOT, 'data', 'index.js')
-if os.path.exists(data_index):
-    text = open(data_index, encoding='utf-8').read()
+# ---------- 7. 快照数据完整性（主包 core + 分包 extra 两套）----------
+def check_index(index_path, daily_dir, required, label):
+    if not os.path.exists(index_path):
+        errors.append('%s 索引缺失: %s' % (label, rel(index_path)))
+        return
+    text = open(index_path, encoding='utf-8').read()
     days = re.findall(r"'(\d{4}-\d{2}-\d{2})'", text)
     if not days:
-        errors.append('data/index.js 未解析到交易日')
+        errors.append('%s 索引未解析到交易日' % label)
     for d in days:
-        p = os.path.join(ROOT, 'data', 'daily', d + '.js')
+        p = os.path.join(daily_dir, d + '.js')
         if not os.path.exists(p):
             errors.append('快照文件缺失 %s' % rel(p))
             continue
@@ -127,16 +180,23 @@ if os.path.exists(data_index):
         except Exception as exc:
             errors.append('快照解析失败 %s: %s' % (rel(p), exc))
             continue
-        for key in ('meta', 'pool', 'themes', 'lhb', 'prev', 'tech', 'picks'):
+        for key in required:
             if key not in payload:
-                errors.append('快照缺字段 %s -> %s' % (d, key))
-        if payload.get('meta', {}).get('date') != d:
-            errors.append('快照日期不匹配 %s' % d)
-        if len(payload.get('picks', [])) != 3:
+                errors.append('%s 快照缺字段 %s -> %s' % (label, d, key))
+        if payload.get('meta', {}).get('date') != d and 'meta' in payload:
+            errors.append('%s 快照日期不匹配 %s' % (label, d))
+        if 'picks' in payload and len(payload.get('picks', [])) != 3:
             warnings.append('%s 优选数量为 %d（应为 3）' % (d, len(payload.get('picks', []))))
         for t in payload.get('tech', []):
             if len(t.get('sections', [])) != 5:
                 warnings.append('%s 技术小节 %s 非 5 段' % (d, t.get('name')))
+
+
+check_index(os.path.join(ROOT, 'data', 'index.js'), os.path.join(ROOT, 'data', 'core'),
+            ('meta', 'pool', 'themes', 'lhb', 'prev', 'picks'), '主包')
+for s in sub_roots:
+    check_index(os.path.join(ROOT, s, 'data', 'index.js'), os.path.join(ROOT, s, 'data'),
+                ('tech', 'detail'), '分包 ' + s)
 
 print('STATIC_CHECK', 'PASS' if not errors else 'FAIL')
 print('检查项：JSON / 页面四件套 / 组件注册 / tabBar / 浏览器 API / require / 事件绑定 / 快照完整性')

@@ -70,6 +70,6 @@ Page({
     goStock: function (event) {
         var code = event.currentTarget.dataset.code;
         if (!code) return;
-        wx.navigateTo({ url: '/pages/stock/stock?code=' + code + '&date=' + this.data.date });
+        wx.navigateTo({ url: '/pkg-analysis/pages/stock/stock?code=' + code + '&date=' + this.data.date });
     }
 });
