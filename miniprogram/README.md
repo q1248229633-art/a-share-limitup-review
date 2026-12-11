@@ -12,23 +12,22 @@
 | `pages/picks/picks` | §7 | 主包 | 优选三只：入选理由、风险、操作建议、核对清单 |
 | `pages/lhb/lhb` | §4 | 主包 | 涨停池龙虎榜，买卖席位结构 |
 | `pages/review/review` | §5 | 主包 | 上一交易日涨停池次日收盘复核 |
-| `pkg-analysis/pages/tech/tech` | §6 | 分包 | 技术形态深度，折叠卡片承载五段结构与次日建议 |
-| `pkg-analysis/pages/stock/stock` | 个股详情 | 分包 | 关键数据、催化与证伪、技术小节 |
+| `pages/tech/tech` | §6 | 技术形态深度，折叠卡片承载五段结构与次日建议 |
+| `pages/stock/stock` | 个股详情 | 关键数据、催化与证伪、技术小节 |
 
 底部 tabBar：速览 / 涨停池 / 优选 / 复核。
 
-## 为什么分包
+## 体积控制
 
-主包上限 2MB。15 个交易日的快照全放主包时约 1672KB（占 82%），加上后续功能迭代必然超限。
+主包上限 2MB。15 个交易日的快照全放主包约 1.5MB，安全。
 
-微信硬规则：**主包不能 require 分包内的文件，但分包可以 require 主包**。所以只有「仅被分包页面使用」的数据才能移入分包：
+`scripts/sync-snapshots.py` 内置**体积守卫**：数据超过 `DATA_BUDGET_KB = 1500`
+就自动缩短保留的交易日数（最少 `KEEP_MIN = 3` 天），保证主包永远不会超限，
+不需要人工干预。
 
-- `tech`（技术小节正文）与 `detail`（催化/证伪长文本）只被技术深度页与个股详情页使用 → 移入 `pkg-analysis`
-- `pool` / `lhb` 同时被主包页与分包页使用 → 必须留在主包
-
-拆分后：**主包 770KB（38%）、分包 815KB（40%）**。`app.json` 已配 `preloadRule`，进入首页即预下载分包。
-
-新增功能时的判断口径：**只要该功能会被主包页面使用，其数据就必须留在主包。** `scripts/check-local.py` 已加入「主包不得引用分包文件」的反向检查。
+> 曾尝试用分包把主包压到 774KB，但分包页路由注册会失败（报「未找到页面」，
+> 根因是 `lazyCodeLoading` 与分包共存）。**已撤回分包，全部页面在主包。**
+> 详见《小程序项目档案》「关键约定三：不要引入分包」。
 
 ## 交易日时间轴
 
@@ -51,12 +50,10 @@ date-strip change → dates.switchDate(date)
 快照由网页版归档脚本产出，小程序通过同步脚本转换并按包拆分：
 
 ```
-a-share-limitup-review/web/data/manifest.js              （源）
+a-share-limitup-review/web/data/manifest.js     （源）
         ↓ scripts/sync-snapshots.py
-主包   data/core/<日期>.js         → data/index.js
-      meta / pool / prev / picks / pickMeta / lhb / themes
-分包   pkg-analysis/data/<日期>.js → pkg-analysis/data/index.js
-      tech / detail
+data/daily/<日期>.js  →  data/index.js
+meta / pool / detail / themes / lhb / prev / tech / picks
 ```
 
 两个索引模块结构相同：惰性 `require`（函数体内 require）+ 运行时缓存，`get(date)` 取正文，`summary(date)` 只取轻量摘要不触发正文解析。
@@ -76,7 +73,7 @@ python scripts/sync-snapshots.py \
 | 列表分页 | 首屏 20 项，上拉增量；`utils/list.js` |
 | 正文按需渲染 | 技术卡折叠时只带标题，展开才装载正文，收起清空 |
 | pool/detail 拆分 | 列表页不带催化/证伪长文本 |
-| 主包/分包拆分 | 主包体积减半 |
+| 体积守卫 | 数据超预算自动缩短保留天数，永不超 2MB |
 
 首屏 setData 全部 < 8KB（微信建议单次 < 256KB）。
 
@@ -86,7 +83,7 @@ python scripts/sync-snapshots.py \
 python scripts/check-local.py
 ```
 
-覆盖：JSON 合法性、页面四件套、组件注册、tabBar 图标与页面指向、**分包结构与主包不得引用分包文件**、浏览器 API 泄漏、require 路径、WXML 事件绑定与实现对应、主包/分包快照字段完整性与日期一致性。
+覆盖：JSON 合法性、页面四件套、组件注册、tabBar 图标与页面指向、浏览器 API 泄漏、require 路径、WXML 事件绑定与实现对应、快照字段完整性与日期一致性、`routes.js` 与 `app.json` 一致性。
 
 ## 打开方式
 
