@@ -17,6 +17,12 @@ Page({
 
     onLoad: function (query) {
         var date = dates.resolveDate({ query: query });
+        var filter = query.deep === '1' ? 'deep' : 'all';
+        this.loadDate(date, filter);
+    },
+
+    // 按指定交易日装载。切换日期会丢弃原有筛选，回到「全部」。
+    loadDate: function (date, filter) {
         var snap = date ? store.get(date) : null;
         if (!snap) {
             this.setData({ viewState: 'empty' });
@@ -44,24 +50,28 @@ Page({
                 st: p.name.indexOf('ST') >= 0
             };
         });
-        var filter = query.deep === '1' ? 'deep' : 'all';
         this.list = listUtil.createList({ pageSize: 20 });
         this.list.reset(all);
-        this.setData({ date: date, strip: dates.stripData(date), filter: filter, viewState: 'ready' });
+        this.setData({ date: date, strip: dates.stripData(date), filter: filter || 'all', viewState: 'ready' });
         this.apply();
+    },
+
+    // 交易日切换：原地重载（涨停池是 tabBar 页，不能 redirectTo）
+    reloadDate: function (date) {
+        this.loadDate(date, 'all');
     },
 
     onShow: function () {
         var date = dates.resolveDate({});
         if (date && date !== this.data.date) {
-            this.onLoad({ date: date });
+            this.loadDate(date, 'all');
         } else {
             this.setData({ strip: dates.stripData(this.data.date) });
         }
     },
 
     onDateChange: function (event) {
-        dates.switchDate(event.detail.date, { reload: true });
+        dates.switchDate(event.detail.date);
     },
 
     apply: function () {

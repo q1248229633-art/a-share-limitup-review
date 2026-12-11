@@ -5,7 +5,7 @@
         class="strip-item {{item.date === current ? 'strip-item-active' : ''}}"
         wx:for="{{days}}"
         wx:key="date"
-        id="cur-{{item.date}}"
+        id="cur{{item.date}}"
         data-date="{{item.date}}"
         bindtap="onPick"
         hover-class="strip-item-hover"

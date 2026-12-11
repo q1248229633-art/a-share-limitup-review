@@ -1,7 +1,21 @@
-// 交易日工具：列表构造、日期透传、页面跳转。
+// 交易日工具：列表构造、日期解析、日期切换。
+//
+// 跳转限制（微信硬规则）：
+//   - tabBar 页面不能用 redirectTo / navigateTo 跳转，只能 switchTab；
+//   - switchTab 不支持携带 query 参数。
+// 因此切换日期的策略是「原地重载」：先把日期写入 storage，再让当前页面
+// 自己实现 reloadDate(date) 重新取数；非 tabBar 页面才用 redirectTo 带参数。
 var store = require('./store.js');
 
 var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+// 与 app.json 的 tabBar.list 保持一致
+var TAB_PAGES = [
+  'pages/index/index',
+  'pages/pool/pool',
+  'pages/picks/picks',
+  'pages/review/review'
+];
 
 function weekday(date) {
   var d = new Date(date + 'T00:00:00');
@@ -38,22 +52,48 @@ function resolveDate(options) {
   return candidate;
 }
 
-// 切换交易日：存本地 + 按需跳转/重载
+function currentRoute() {
+  var pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+  if (!pages.length) return '';
+  return pages[pages.length - 1].route || '';
+}
+
+function isTabPage(route) {
+  return TAB_PAGES.indexOf(route) >= 0;
+}
+
+// 切换交易日：存本地 → 当前页原地重载（tabBar 页绝不走 redirectTo）
 function switchDate(date, opts) {
   if (!date || !store.get(date)) return;
   try { wx.setStorageSync('review_date', date); } catch (e) { }
+
   var options = opts || {};
-  var pages = getCurrentPages();
-  var current = pages.length ? pages[pages.length - 1].route : '';
-  if (options.reload) {
-    if (current) {
-      wx.redirectTo({ url: '/' + current + (current.indexOf('?') > 0 ? '&' : '?') + 'date=' + date });
-    }
+  var route = currentRoute();
+
+  // 首选：让当前页自己处理（最稳，tabBar 与非 tabBar 通用）
+  var pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+  var current = pages.length ? pages[pages.length - 1] : null;
+  if (current && typeof current.reloadDate === 'function') {
+    current.reloadDate(date);
     return;
   }
-  if (options.url) {
-    wx.redirectTo({ url: options.url + (options.url.indexOf('?') > 0 ? '&' : '?') + 'date=' + date });
+
+  // 兜底：非 tabBar 页用 redirectTo 带 query 重载
+  if (!isTabPage(route)) {
+    var url = options.url || ('/' + route);
+    wx.redirectTo({ url: url + (url.indexOf('?') > 0 ? '&' : '?') + 'date=' + date });
+    return;
   }
+
+  // tabBar 页且页面未实现 reloadDate：switchTab 回自己（靠 storage 传日期）
+  wx.switchTab({ url: '/' + route });
 }
 
-module.exports = { weekday: weekday, stripData: stripData, resolveDate: resolveDate, switchDate: switchDate };
+module.exports = {
+  weekday: weekday,
+  stripData: stripData,
+  resolveDate: resolveDate,
+  switchDate: switchDate,
+  isTabPage: isTabPage,
+  TAB_PAGES: TAB_PAGES
+};

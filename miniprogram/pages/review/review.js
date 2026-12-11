@@ -17,6 +17,10 @@ Page({
 
     onLoad: function (query) {
         var date = dates.resolveDate({ query: query });
+        this.loadDate(date);
+    },
+
+    loadDate: function (date) {
         var snap = date ? store.get(date) : null;
         if (!snap) {
             this.setData({ viewState: 'empty' });
@@ -66,10 +70,15 @@ Page({
         this.apply();
     },
 
+    // 交易日切换：原地重载（复核是 tabBar 页）
+    reloadDate: function (date) {
+        this.loadDate(date);
+    },
+
     onShow: function () {
         var date = dates.resolveDate({});
         if (date && date !== this.data.date) {
-            this.onLoad({ date: date });
+            this.loadDate(date);
         } else {
             this.setData({ strip: dates.stripData(this.data.date) });
         }
@@ -105,7 +114,7 @@ Page({
     },
 
     onDateChange: function (event) {
-        dates.switchDate(event.detail.date, { reload: true });
+        dates.switchDate(event.detail.date);
     },
 
     copyLink: fmt.copyLink

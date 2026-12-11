@@ -15,6 +15,11 @@ Page({
     },
 
     onLoad: function (query) {
+        this.loadDate(dates.resolveDate({ query: query }));
+    },
+
+    // 按指定交易日装载数据。onLoad 与 reloadDate 共用，避免两套逻辑走偏。
+    loadDate: function (currentDate) {
         var all = store.days();
         // 时间轴只读摘要，不加载各日正文（否则会一次性解析全部快照）
         var days = all.map(function (date) {
@@ -27,7 +32,6 @@ Page({
                 amount: s.amount || '—'
             };
         });
-        var currentDate = dates.resolveDate({ query: query });
         var snap = currentDate ? store.get(currentDate) : null;
         if (!snap) {
             this.setData({ viewState: 'empty', days: days, strip: dates.stripData('') });
@@ -45,17 +49,22 @@ Page({
         });
     },
 
+    // 交易日切换：原地重载，不做跳转（首页是 tabBar 页，redirectTo 会被拒绝）
+    reloadDate: function (date) {
+        this.loadDate(date);
+    },
+
     onShow: function () {
         var date = dates.resolveDate({});
         if (date !== this.data.currentDate) {
-            this.onLoad({ date: date });
+            this.loadDate(date);
         } else {
             this.setData({ strip: dates.stripData(this.data.currentDate) });
         }
     },
 
     onDateChange: function (event) {
-        dates.switchDate(event.detail.date, { reload: true });
+        dates.switchDate(event.detail.date);
     },
 
     goDaily: function (event) {
