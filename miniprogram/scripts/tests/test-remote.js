@@ -59,12 +59,14 @@ server.listen(0, '127.0.0.1', () => {
   global.getApp = () => ({ globalData: {} });
 
   // 把远程地址指向本地测试服务
+  // 把数据源指向本地测试服务：改 utils/config.js 的 SERVER_BASE
+  const cfgPath = path.join(ROOT, 'utils', 'config.js');
   const remotePath = path.join(ROOT, 'utils', 'remote.js');
-  const orig = fs.readFileSync(remotePath, 'utf8');
-  const patched = orig
-    .replace(/var MANIFEST_URLS = \[[\s\S]*?\];/, "var MANIFEST_URLS = ['" + base + "remote-manifest.json'];")
-    .replace(/var DAILY_URLS = \[[\s\S]*?\];/, "var DAILY_URLS = ['" + base + "'];");
-  fs.writeFileSync(remotePath, patched, 'utf8');
+  const cfgOrig = fs.readFileSync(cfgPath, 'utf8');
+  const patched = cfgOrig.replace(
+    "var SERVER_BASE = '';",
+    "var SERVER_BASE = '" + base + "';");
+  fs.writeFileSync(cfgPath, patched, 'utf8');
   delete require.cache[require.resolve(remotePath)];
   delete require.cache[require.resolve(path.join(ROOT, 'utils', 'store.js'))];
 
@@ -102,6 +104,12 @@ server.listen(0, '127.0.0.1', () => {
         check('网络失败后 store 仍可用', !!store.get('2026-12-11'));
       });
 
+      console.log('\n--- 4b. 数据源配置 ---');
+      const cfg = require(path.join(ROOT, 'utils', 'config.js'));
+      check('config 导出 manifestUrls', Array.isArray(cfg.manifestUrls()) && cfg.manifestUrls().length > 0);
+      check('config 导出 dailyUrls', cfg.dailyUrls('2026-12-12').some(u => u.indexOf('2026-12-12.js') >= 0));
+      check('config 列出全部候选源', cfg.bases().length >= 2, cfg.bases().length + ' 个');
+
       console.log('\n--- 5. 解析 module.exports 格式 ---');
       const parsed = remote2.parseModule('// snapshot x\nmodule.exports = {"a":1};\n');
       check('module.exports 解析正确', parsed && parsed.a === 1);
@@ -109,7 +117,8 @@ server.listen(0, '127.0.0.1', () => {
 
       console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAIL: ' + fail));
     } finally {
-      fs.writeFileSync(remotePath, orig, 'utf8');
+      fs.writeFileSync(cfgPath, cfgOrig, 'utf8');
+      delete require.cache[require.resolve(cfgPath)];
       server.close();
       process.exit(fail ? 1 : 0);
     }

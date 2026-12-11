@@ -29,7 +29,9 @@
 > 根因是 `lazyCodeLoading` 与分包共存）。**已撤回分包，全部页面在主包。**
 > 详见《小程序项目档案》「关键约定三：不要引入分包」。
 
-## 数据自动更新
+## 数据自动更新（自建服务器方案）
+
+服务器部署的完整步骤见 **[scripts/server/README.md](scripts/server/README.md)**。
 
 小程序代码包一旦发布就是固定的，光靠打包无法做到"新复盘自动出现"。本项目用**运行时远程更新**解决：
 
@@ -43,9 +45,21 @@
 - **双源回退**：`raw.githubusercontent.com` 与 `cdn.jsdelivr.net`，任一通即可
 - **不 eval**：每日数据是 `module.exports = {...}` 格式，客户端切片后 `JSON.parse`
 
-> 正式发布需在微信后台把上述域名加入 **request 合法域名** 白名单。
+> 正式发布需在微信后台把用到的域名加入 **request 合法域名** 白名单。
 > 开发者工具可在「详情 → 本地设置 → 不校验合法域名」勾选后直接调试。
-> 当前项目用 `touristappid`（游客模式），没有后台可配该白名单，因此线上仅本地调试可用。
+>
+> **推荐：把数据托管到自己的腾讯云服务器**（域名需已 ICP 备案 + HTTPS）。
+> GitHub 镜像作为兜底保留。数据源地址统一在 `utils/config.js` 配置：
+>
+> ```js
+> var SERVER_BASE = 'https://data.example.com/data/';   // 自建服务器优先
+> ```
+>
+> 日常发布只需一条命令：
+>
+> ```bash
+> python scripts/deploy-data.py --host user@1.2.3.4 --remote-root /var/www/zt-review/data
+> ```
 
 ## 交易日时间轴
 

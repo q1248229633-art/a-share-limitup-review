@@ -14,15 +14,7 @@
 // 开发者工具可在「详情 → 本地设置 → 不校验合法域名」勾选后直接调试。
 // 拉取失败一律静默降级，继续使用包内数据，保证离线可用。
 
-var MANIFEST_URLS = [
-  'https://raw.githubusercontent.com/q1248229633-art/a-share-limitup-review/main/miniprogram/data/remote-manifest.json',
-  'https://cdn.jsdelivr.net/gh/q1248229633-art/a-share-limitup-review@main/miniprogram/data/remote-manifest.json'
-];
-
-var DAILY_URLS = [
-  'https://raw.githubusercontent.com/q1248229633-art/a-share-limitup-review/main/miniprogram/data/daily/',
-  'https://cdn.jsdelivr.net/gh/q1248229633-art/a-share-limitup-review@main/miniprogram/data/daily/'
-];
+var config = require('./config.js');
 
 var CACHE_PREFIX = 'zt_snap_';
 var MANIFEST_CACHE = 'zt_remote_manifest';
@@ -103,7 +95,7 @@ function checkUpdate(knownDates, onDone) {
   var known = {};
   (knownDates || []).forEach(function (d) { known[d] = true; });
 
-  requestWithFallback(MANIFEST_URLS, function (err, manifest) {
+  requestWithFallback(config.manifestUrls(), function (err, manifest) {
     if (err || !manifest || !manifest.days || !manifest.days.length) {
       // 网络不可用 → 静默降级
       if (typeof onDone === 'function') onDone(null);
@@ -122,8 +114,7 @@ function checkUpdate(knownDates, onDone) {
     var got = [];
     var failed = 0;
     missing.forEach(function (date) {
-      var urls = DAILY_URLS.map(function (prefix) { return prefix + date + '.js'; });
-      requestWithFallback(urls, function (err2, text) {
+      requestWithFallback(config.dailyUrls(date), function (err2, text) {
         var payload = err2 ? null : parseModule(text);
         if (payload && setCached(date, payload)) {
           got.push(date);
@@ -159,5 +150,5 @@ module.exports = {
   setCached: setCached,
   parseModule: parseModule,
   lastUpdate: lastUpdate,
-  MANIFEST_URLS: MANIFEST_URLS
+  manifestUrls: config.manifestUrls
 };
