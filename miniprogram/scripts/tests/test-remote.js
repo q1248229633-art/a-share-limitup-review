@@ -64,7 +64,7 @@ server.listen(0, '127.0.0.1', () => {
   const remotePath = path.join(ROOT, 'utils', 'remote.js');
   const cfgOrig = fs.readFileSync(cfgPath, 'utf8');
   const patched = cfgOrig.replace(
-    "var SERVER_BASE = '';",
+    /var SERVER_BASE = '[^']*';/,
     "var SERVER_BASE = '" + base + "';");
   fs.writeFileSync(cfgPath, patched, 'utf8');
   delete require.cache[require.resolve(remotePath)];

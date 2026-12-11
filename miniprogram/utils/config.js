@@ -8,10 +8,9 @@
 // 且必须是 HTTPS、域名需已备案。开发者工具可在「详情 → 本地设置 → 不校验合法域名」调试。
 
 // 自建服务器（腾讯云）作为首选源，填好地址后置顶即可。
-// 例：'https://your-domain.com/zt-review/data/'
-// 留空表示暂不启用自建源，直接走下面的公共镜像（两个镜像均已验证可用）。
-// 部署好服务器后再填这里；真机上切勿填 127.0.0.1 / localhost（会指向手机自身）。
-var SERVER_BASE = '';
+// 已部署到自有域名，HTTPS + 备案齐全，作为首选数据源。
+// 真机上切勿填 127.0.0.1 / localhost（会指向手机自身）。
+var SERVER_BASE = 'https://www.haostock.online/zt-review/data/';
 
 // 公共镜像源，作为兜底（任一可用即可）。
 var MIRROR_BASES = [
