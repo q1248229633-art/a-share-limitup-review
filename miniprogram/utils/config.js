@@ -9,7 +9,9 @@
 
 // 自建服务器（腾讯云）作为首选源，填好地址后置顶即可。
 // 例：'https://your-domain.com/zt-review/data/'
-var SERVER_BASE = 'http://127.0.0.1:58330/';
+// 留空表示暂不启用自建源，直接走下面的公共镜像（两个镜像均已验证可用）。
+// 部署好服务器后再填这里；真机上切勿填 127.0.0.1 / localhost（会指向手机自身）。
+var SERVER_BASE = '';
 
 // 公共镜像源，作为兜底（任一可用即可）。
 var MIRROR_BASES = [

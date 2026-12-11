@@ -76,7 +76,26 @@ def main():
                     help="服务器上的目标目录")
     ap.add_argument("--pack-only", action="store_true", help="只打包不上传")
     ap.add_argument("--dry-run", action="store_true", help="显示将上传的文件但不执行")
+    ap.add_argument("--config", help="配置文件路径（deploy.config），提供 host/port/key/remote_root")
     args = ap.parse_args()
+
+    # 配置文件优先于命令行默认值
+    cfg = {}
+    cfg_path = args.config or os.path.join(PROJECT_DIR, "deploy.config")
+    if os.path.exists(cfg_path):
+        for line in open(cfg_path, encoding="utf-8"):
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            cfg[k.strip()] = v.strip()
+        print("读取配置 %s" % cfg_path)
+    host = args.host or cfg.get("host")
+    port = int(args.port if args.port != 22 else cfg.get("port", 22))
+    key = args.key or cfg.get("key")
+    remote_root = args.remote_root if args.remote_root != DEFAULT_REMOTE_ROOT else cfg.get("remote_root", DEFAULT_REMOTE_ROOT)
+    if key:
+        key = os.path.expanduser(key)
 
     if not os.path.isdir(DATA_DIR):
         print("找不到数据目录，请先运行 sync-snapshots.py", DATA_DIR)
@@ -97,39 +116,39 @@ def main():
         tar_path = make_tar(files, os.path.join(tmpdir, "zt-data.tar.gz"))
         print("\n打包完成: %s (%s)" % (tar_path, human(os.path.getsize(tar_path))))
 
-        if args.pack_only or not args.host:
-            if not args.host:
-                print("\n未指定 --host，跳过上传。")
+        if args.pack_only or not host:
+            if not host:
+                print("\n未指定 host（命令行或 deploy.config），跳过上传。")
             print("\n部署说明：")
-            print("  1) 服务器上创建目录: mkdir -p %s" % args.remote_root)
+            print("  1) 服务器上创建目录: mkdir -p %s" % remote_root)
             print("  2) 上传解压: tar -xzf zt-data.tar.gz -C <父目录>")
             print("  3) 校验: curl https://<你的域名>/data/remote-manifest.json")
             return
 
-        ssh_cmd = ["ssh", "-p", str(args.port)]
-        scp_cmd = ["scp", "-P", str(args.port)]
-        if args.key:
+        ssh_cmd = ["ssh", "-p", str(port)]
+        scp_cmd = ["scp", "-P", str(port)]
+        if key:
             ssh_cmd += ["-i", args.key]
             scp_cmd += ["-i", args.key]
         ssh_cmd += ["-o", "StrictHostKeyChecking=accept-new"]
 
         if args.dry_run:
             print("\n[dry-run] 将执行：")
-            print("  scp %s %s:%s" % (tar_path, args.host, "/tmp/zt-data.tar.gz"))
+            print("  scp %s %s:%s" % (tar_path, host, "/tmp/zt-data.tar.gz"))
             print("  ssh %s 'mkdir -p %s && tar -xzf /tmp/zt-data.tar.gz -C %s && rm -f /tmp/zt-data.tar.gz'"
-                  % (args.host, args.remote_root, os.path.dirname(args.remote_root)))
+                  % (host, remote_root, os.path.dirname(remote_root)))
             return
 
         print("\n上传中...")
-        r = subprocess.run(scp_cmd + [tar_path, "%s:/tmp/zt-data.tar.gz" % args.host])
+        r = subprocess.run(scp_cmd + [tar_path, "%s:/tmp/zt-data.tar.gz" % host])
         if r.returncode != 0:
             print("上传失败")
             sys.exit(1)
 
-        parent = os.path.dirname(args.remote_root.rstrip("/")) or "/"
+        parent = os.path.dirname(remote_root.rstrip("/")) or "/"
         cmd = ("mkdir -p %s && tar -xzf /tmp/zt-data.tar.gz -C %s && "
-               "rm -f /tmp/zt-data.tar.gz" % (args.remote_root, parent))
-        r = subprocess.run(ssh_cmd + [args.host, cmd])
+               "rm -f /tmp/zt-data.tar.gz" % (remote_root, parent))
+        r = subprocess.run(ssh_cmd + [host, cmd])
         if r.returncode != 0:
             print("远程解压失败")
             sys.exit(1)
@@ -137,6 +156,7 @@ def main():
         print("\n✓ 部署完成")
         print("  校验: curl https://<你的域名>/data/remote-manifest.json")
         print("  然后在 utils/config.js 里把 SERVER_BASE 填成 https://<你的域名>/data/")
+        print("  提示：若服务器已有 nginx 站点，直接把 remote_root 指到该站点的子目录即可，无需改 nginx 配置")
         print("  最后在微信后台把该域名加入 request 合法域名白名单")
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)

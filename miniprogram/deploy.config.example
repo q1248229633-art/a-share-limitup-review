@@ -1,0 +1,27 @@
+# 部署配置模板。复制为 deploy.config 后按实际情况填写。
+#
+#   cp deploy.config.example deploy.config
+#
+# 然后直接跑：
+#   python scripts/deploy-data.py
+#
+# 字段说明
+#   host         SSH 目标，形如 root@1.2.3.4 或 ubuntu@1.2.3.4
+#   port         SSH 端口，默认 22
+#   key          私钥路径，~ 会被展开成用户目录；用密码登录则留空
+#   remote_root  服务器上的目标目录
+#
+# remote_root 怎么选：
+#   · 服务器上还没有站点  →  /var/www/zt-review/data
+#     （需配 nginx，见 scripts/server/zt-data.conf）
+#   · 已有 nginx 站点     →  指到该站点目录下，例如 /var/www/html/zt-review/data
+#     （无需改 nginx 配置，直接挂子路径即可）
+#
+# 对应的小程序端配置（utils/config.js）：
+#   var SERVER_BASE = 'https://<你的域名>/zt-review/data/';
+#   注意路径要和 remote_root 相对站点根目录的位置一致
+
+host=
+port=22
+key=~/.ssh/id_rsa
+remote_root=/var/www/zt-review/data
