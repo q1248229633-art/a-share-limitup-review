@@ -56,7 +56,10 @@ try {
 console.log('\n--- 恢复正常 ---');
 check('数据已恢复', dataKb() <= 1500, dataKb().toFixed(0) + 'KB');
 const days2 = fs.readdirSync(path.join(ROOT, 'data', 'daily')).filter(f => f !== 'index.js').length;
-check('天数已恢复', days2 === 4, days2 + ' 天');
+const index2 = fs.readFileSync(path.join(ROOT, 'data', 'index.js'), 'utf8');
+const daysBlock2 = index2.split('const days = [')[1].split(']')[0];
+const kept2 = (daysBlock2.match(/'\d{4}-\d{2}-\d{2}'/g) || []).length;
+check('天数已恢复', kept2 === days2 && days2 > 0, '目录 ' + days2 + ' 天 / 索引 ' + kept2 + ' 天');
 
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAIL: ' + fail));
 process.exit(fail ? 1 : 0);

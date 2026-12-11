@@ -195,6 +195,20 @@ def main():
     if size > DATA_BUDGET_KB:
         print("  ! 警告：已到 KEEP_MIN 下限仍超预算，需要压缩数据字段")
 
+    # 远程清单：供小程序运行时检查是否有新数据（无需重新发版即可更新）
+    # 放在 data/remote-manifest.json，随仓库一起推送，客户端直接拉取比对日期。
+    remote_manifest = {
+        "updatedAt": manifest.get("updatedAt", ""),
+        "latest": kept[0] if kept else "",
+        "days": list(kept),
+        "dataPrefix": "data/daily/",
+        "format": "module.exports",
+    }
+    rm_path = os.path.join(data_dir, "remote-manifest.json")
+    with open(rm_path, "w", encoding="utf-8") as f:
+        json.dump(remote_manifest, f, ensure_ascii=False, indent=2)
+    print("  远程清单 -> %s" % os.path.relpath(rm_path, args.project_dir))
+
 
 if __name__ == "__main__":
     main()

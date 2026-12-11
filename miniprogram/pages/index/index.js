@@ -62,6 +62,30 @@ Page({
         } else {
             this.setData({ strip: dates.stripData(this.data.currentDate) });
         }
+        this.checkRemoteUpdate();
+    },
+
+    // 启动时若拉到新交易日，提示用户切换到最新一天
+    checkRemoteUpdate: function () {
+        var app = null;
+        try { app = typeof getApp === 'function' ? getApp() : null; } catch (e) { app = null; }
+        if (!app || !app.globalData || !app.globalData.hasUpdate) return;
+        var dates = app.globalData.updatedDates || [];
+        app.globalData.hasUpdate = false;
+        var latest = dates[0];
+        if (!latest) return;
+        var self = this;
+        wx.showModal({
+            title: '有新的复盘数据',
+            content: latest + ' 的复盘已更新，是否立即查看？',
+            confirmText: '查看',
+            cancelText: '稍后',
+            success: function (res) {
+                if (!res.confirm) return;
+                wx.setStorageSync('review_date', latest);
+                self.loadDate(latest);
+            }
+        });
     },
 
     onDateChange: function (event) {
