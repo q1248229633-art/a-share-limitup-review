@@ -116,6 +116,6 @@ Page({
 
     goStock: function (event) {
         var code = event.currentTarget.dataset.code;
-        nav.go('/pkg-analysis/pages/stock/stock', { date: this.data.date, code: code });
+        nav.go('/pages/stock/stock', { date: this.data.date, code: code });
     }
 });

@@ -1,0 +1,75 @@
+<view class="page" wx:if="{{viewState === 'ready'}}">
+    <view class="hero">
+        <text class="eyebrow">STOCK DETAIL · {{date}}</text>
+        <text class="title">{{stock.name}}（{{stock.code}}）</text>
+        <text class="subtitle">{{stock.theme}} · {{stock.board >= 2 ? stock.board + ' 板' : '首板'}} · 确认度 {{stock.conf}}</text>
+    </view>
+
+    <view class="card">
+        <text class="card-title">关键数据</text>
+        <view class="metric-grid">
+            <view class="metric" wx:for="{{metrics}}" wx:for-item="m" wx:key="label">
+                <text class="metric-label">{{m.label}}</text>
+                <text class="metric-value">{{m.value}}</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="card">
+        <text class="card-title">催化与证伪</text>
+        <text class="muted">催化 / 主线逻辑</text>
+        <view class="text">
+            <block wx:for="{{driveSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+        <text class="muted">证伪 / 风险</text>
+        <view class="text risk">
+            <block wx:for="{{riskSegs}}" wx:for-item="seg" wx:key="index">
+                <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+            </block>
+        </view>
+        <view class="divider"></view>
+        <view wx:if="{{ann}}">
+            <text class="muted">最新公告（{{ann.date}}）</text>
+            <text class="link" bindtap="copyLink" data-url="{{ann.url}}">{{ann.title}} · 点击复制链接</text>
+        </view>
+        <text class="muted" wx:else>窗口期未检索到公司公告，按纪律不得评 A。</text>
+    </view>
+
+    <view class="card" wx:if="{{lhb}}">
+        <text class="card-title">龙虎榜方向</text>
+        <view class="row"><text class="muted">买入</text><text class="text">{{lhb.buy}}</text></view>
+        <view class="row"><text class="muted">卖出</text><text class="text">{{lhb.sell}}</text></view>
+        <view class="row"><text class="muted">净额</text><text class="text">{{lhb.net}}</text></view>
+        <view class="divider"></view>
+        <text class="muted">买方：{{lhb.buyStruct}}</text>
+        <text class="muted">卖方：{{lhb.sellStruct}}</text>
+        <text class="muted">备注：{{lhb.note}}</text>
+    </view>
+
+    <view class="card" wx:if="{{techSections.length > 0}}">
+        <text class="card-title">技术形态深度（五要素）</text>
+        <view class="tech" wx:for="{{techSections}}" wx:for-item="sec" wx:key="title">
+            <text class="tech-title">{{index + 1}}. {{sec.title}}</text>
+            <view class="text">
+                <block wx:for="{{sec.segs}}" wx:for-item="seg" wx:key="index">
+                    <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                    <text wx:else class="link" bindtap="copyLink" data-url="{{seg.url}}">{{seg.text}}</text>
+                </block>
+            </view>
+        </view>
+    </view>
+
+    <view class="card" wx:else>
+        <text class="muted">该标的不在 DEEP 技术子集内，暂无逐只五要素展开。</text>
+    </view>
+
+    <view class="disclaimer">以上为公开信息整理与情景推演，不构成投资建议；市场有风险，决策自负。</view>
+</view>
+
+<view class="page" wx:else>
+    <view class="empty">未找到该标的快照。</view>
+</view>

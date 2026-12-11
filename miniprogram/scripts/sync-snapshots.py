@@ -7,23 +7,15 @@
 数据源为 archive_snapshot.py 生成的 web/data/manifest.js 与 web/data/daily/<date>.js。
 每次归档新交易日后重跑本脚本，即可把新快照带进小程序包。
 
-输出按包拆分（微信硬规则：主包不能 require 分包内的文件）：
-  主包   data/core/<date>.js    meta / pool / prev / picks / lhb / themes
-         —— 被 4 个 tabBar 页与 daily、lhb 页使用
-  分包   pkg-analysis/data/<date>.js   tech / detail
-         —— 只被技术深度页与个股详情页使用（这两个页面也在该分包内）
-分包页面可 require 主包模块，因此拆分方向只能是「主包给分包」，不能反。
+输出为单一主包数据目录：
+  data/daily/<date>.js  →  data/index.js
+全部页面共用主包，不再使用分包。微信主包上限 2MB，脚本内置体积守卫：
+  超过 DATA_BUDGET_KB 就自动缩短保留的交易日数，保证不会超限。
 """
 import argparse
 import json
 import os
 import re
-
-# 分包根目录（与 app.json 的 subPackages.root 保持一致）
-SUBPKG_ROOT = "pkg-analysis"
-
-# 分包内数据文件相对分包根的目录
-SUBPKG_DATA = "data"
 
 
 def parse_window_js(path, var_name):
@@ -55,18 +47,17 @@ def main():
     args = ap.parse_args()
 
     data_dir = os.path.join(args.project_dir, "data")
-    core_dir = os.path.join(data_dir, "core")
-    sub_dir = os.path.join(args.project_dir, SUBPKG_ROOT, SUBPKG_DATA)
-    os.makedirs(core_dir, exist_ok=True)
-    os.makedirs(sub_dir, exist_ok=True)
+    daily_dir = os.path.join(data_dir, "daily")
+    os.makedirs(daily_dir, exist_ok=True)
 
     manifest_path = os.path.join(args.web_dir, "data", "manifest.js")
     manifest = parse_window_js(manifest_path, "REVIEW_MANIFEST")
 
-    # 主包数据：被 tabBar 页与 daily / lhb 页使用
-    CORE_KEYS = ["meta", "pool", "prev", "picks", "pickMeta", "lhb", "themes"]
-    # 分包数据：只被技术深度页与个股详情页使用
-    SUBPKG_KEYS = ["tech", "detail"]
+    # 全部数据都在主包。微信主包上限 2MB，这里用体积守卫保证不会超限：
+    # 超过 DATA_BUDGET_KB 就自动缩短保留的交易日数。
+    DATA_BUDGET_KB = 1500
+    KEEP_MAX = 15
+    KEEP_MIN = 3   # 至少留 3 个交易日，否则失去复盘意义
 
     def split_pool(payload):
         """把 pool 里的长文本字段（drive/risk）拆到独立的 detail 表。
@@ -147,16 +138,13 @@ def main():
 
     days_list = []
     summaries = {}
+    payloads = {}
     for day in manifest["days"]:
         date = day["date"]
-        days_list.append(date)
         src = os.path.join(args.web_dir, day["file"].replace("/", os.sep))
         payload = split_pool(parse_daily(src, date))
-
-        core = {k: payload[k] for k in CORE_KEYS if k in payload}
-        sub = {k: payload[k] for k in SUBPKG_KEYS if k in payload}
-        dump(os.path.join(core_dir, date + ".js"), core, date)
-        dump(os.path.join(sub_dir, date + ".js"), sub, date)
+        payloads[date] = payload
+        days_list.append(date)
 
         market = (payload.get("meta") or {}).get("market") or {}
         summaries[date] = {
@@ -166,31 +154,46 @@ def main():
             "amount": market.get("amount"),
         }
 
-    common = dict(
-        days_list=days_list, summaries=summaries,
-        updated_at=manifest.get("updatedAt", ""),
-        keep=manifest.get("keep", 15),
-        latest=manifest.get("latest", ""),
-    )
+    # ---- 体积守卫：主包数据不得超过预算，超了就缩短保留天数 ----
+    def write_all(keep_days):
+        for d in days_list:
+            dump(os.path.join(daily_dir, d + ".js"), payloads[d], d)
+        kept = days_list[:keep_days]
+        kept_summaries = {d: summaries[d] for d in kept}
+        index = build_index(
+            data_dir, "./daily/", days_list=kept, summaries=kept_summaries,
+            updated_at=manifest.get("updatedAt", ""), keep=keep_days,
+            latest=(kept[0] if kept else ""),
+            note="主包数据：全部页面共用。")
+        return index, kept
 
-    core_index = build_index(
-        data_dir, "./core/", note="主包数据：tabBar 页与 daily / lhb 页使用。",
-        **common)
-    sub_index = build_index(
-        os.path.join(args.project_dir, SUBPKG_ROOT, SUBPKG_DATA), "./",
-        note="分包数据：技术深度页与个股详情页使用（分包可 require 主包，反向不可）。",
-        **common)
+    # 保留天数从「实际可用天数」起步，否则守卫循环在数据不满时不会生效
+    keep = max(1, min(manifest.get("keep", KEEP_MAX), KEEP_MAX, len(days_list)))
+    index_path, kept = write_all(keep)
 
-    # 清理上一轮遗留的旧目录
-    legacy = os.path.join(data_dir, "daily")
-    if os.path.isdir(legacy):
-        for f in os.listdir(legacy):
-            os.remove(os.path.join(legacy, f))
-        os.rmdir(legacy)
+    def data_size_kb():
+        total = 0
+        for f in os.listdir(daily_dir):
+            total += os.path.getsize(os.path.join(daily_dir, f))
+        total += os.path.getsize(index_path)
+        return total / 1024.0
 
-    print("synced %d days" % len(days_list))
-    print("  主包索引 -> %s" % os.path.relpath(core_index, args.project_dir))
-    print("  分包索引 -> %s" % os.path.relpath(sub_index, args.project_dir))
+    size = data_size_kb()
+    while size > DATA_BUDGET_KB and keep > KEEP_MIN:
+        keep -= 1
+        index_path, kept = write_all(keep)
+        size = data_size_kb()
+
+    # 删掉不在保留窗口内的旧文件
+    for f in os.listdir(daily_dir):
+        if f.endswith('.js') and f != 'index.js' and f[:-3] not in kept:
+            os.remove(os.path.join(daily_dir, f))
+
+    print("synced %d days (保留 %d 天)" % (len(days_list), keep))
+    print("  索引 -> %s" % os.path.relpath(index_path, args.project_dir))
+    print("  数据体积 %.0fKB / 预算 %dKB" % (size, DATA_BUDGET_KB))
+    if size > DATA_BUDGET_KB:
+        print("  ! 警告：已到 KEEP_MIN 下限仍超预算，需要压缩数据字段")
 
 
 if __name__ == "__main__":

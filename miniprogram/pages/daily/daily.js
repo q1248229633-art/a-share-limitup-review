@@ -69,7 +69,7 @@ Page({
     },
 
     goTech: function () {
-        nav.go('/pkg-analysis/pages/tech/tech', { date: this.data.date });
+        nav.go('/pages/tech/tech', { date: this.data.date });
     },
 
     goLhb: function () {

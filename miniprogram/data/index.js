@@ -4,7 +4,7 @@
 // 小程序启动时只解析 index.js 本身，用户切到某一天时才加载那一天的模块，
 // 避免一次性解析全部快照（实测 391KB 全量解析 → 按需后单日 60~170KB）。
 //
-// 主包数据：tabBar 页与 daily / lhb 页使用。
+// 主包数据：全部页面共用。
 const days = [
   '2026-12-10',
   '2026-12-09',
@@ -14,10 +14,10 @@ const days = [
 
 // 静态映射：require 路径必须是字面量，交给打包器静态分析
 const loaders = {
-  '2026-12-10': function () { return require('./core/2026-12-10.js'); },
-  '2026-12-09': function () { return require('./core/2026-12-09.js'); },
-  '2026-12-08': function () { return require('./core/2026-12-08.js'); },
-  '2026-12-07': function () { return require('./core/2026-12-07.js'); },
+  '2026-12-10': function () { return require('./daily/2026-12-10.js'); },
+  '2026-12-09': function () { return require('./daily/2026-12-09.js'); },
+  '2026-12-08': function () { return require('./daily/2026-12-08.js'); },
+  '2026-12-07': function () { return require('./daily/2026-12-07.js'); },
 }
 
 // 摘要：只保留首页时间轴需要的极小字段，不含正文
@@ -53,7 +53,7 @@ const cache = {}
 
 module.exports = {
   updatedAt: "2026-12-10 17:43:58",
-  keep: 15,
+  keep: 4,
   latest: "2026-12-10",
   days,
   summaries,

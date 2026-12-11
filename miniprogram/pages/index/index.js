@@ -74,7 +74,7 @@ Page({
     },
 
     goTech: function () {
-        nav.go('/pkg-analysis/pages/tech/tech', { date: this.data.currentDate });
+        nav.go('/pages/tech/tech', { date: this.data.currentDate });
     },
 
     goLhb: function () {

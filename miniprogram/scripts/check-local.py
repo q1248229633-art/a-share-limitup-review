@@ -26,10 +26,10 @@ for root, dirs, files in os.walk(ROOT):
 
 app = json.load(open(os.path.join(ROOT, 'app.json'), encoding='utf-8'))
 
-# lazyCodeLoading 与分包共存会导致分包页面路由注册失败（社区已知问题），
-# 表现为 navigateTo:fail 未找到页面。本项目使用分包，因此禁用该配置。
-if app.get('lazyCodeLoading'):
-    warnings.append('app.json 启用了 lazyCodeLoading，与分包共存会导致分包页跳转失败，建议移除')
+# lazyCodeLoading 按需注入与「主包引用分包」的场景存在已知冲突，
+# 本项目全部页面都在主包，启用该配置前需先确认没有分包。
+if app.get('lazyCodeLoading') and (app.get('subPackages') or app.get('subpackages')):
+    errors.append('app.json 同时启用了 lazyCodeLoading 与分包，会导致分包页跳转失败')
 
 # ---------- 2. 页面四件套 + 组件注册 ----------
 for page in app.get('pages', []):
@@ -62,8 +62,7 @@ else:
     if len(tabbar.get('list', [])) < 2:
         errors.append('tabBar 至少需要 2 项')
 
-# ---------- 3b. 分包结构 ----------
-# 微信规则：tabBar 页必须在主包；分包可 require 主包，主包不能 require 分包。
+# ---------- 3b. 分包结构（本项目全部页面在主包，不使用分包） ----------
 main_pages = set(app.get('pages', []))
 sub_roots = []
 sub_names = []
@@ -78,39 +77,15 @@ for sub in app.get('subPackages', []) or app.get('subpackages', []) or []:
     if root in main_pages:
         errors.append('分包 root 与主包页面冲突: %s' % root)
     for page in sub.get('pages', []):
-        pdir = os.path.join(ROOT, root, os.path.dirname(page))
         pbase = os.path.join(ROOT, root, page)
         for ext in ('js', 'wxml', 'wxss', 'json'):
             if not os.path.exists(pbase + '.' + ext):
                 errors.append('分包页面缺文件 %s' % rel(pbase + '.' + ext))
-        # 分包页不能被误留在主包
-        if os.path.exists(os.path.join(ROOT, page + '.js')):
-            errors.append('页面同时存在于主包与分包: %s' % page)
-    # 预下载配置指向的分包必须存在（可用 root 或 name 引用）
 for trigger, rule in (app.get('preloadRule') or {}).items():
     for pkg in rule.get('packages', []):
         if pkg not in sub_roots and pkg not in sub_names:
             errors.append('preloadRule 指向未声明分包: %s' % pkg)
 
-# 主包不能 require 分包内的文件（微信硬规则）
-for root, dirs, files in os.walk(ROOT):
-    dirs[:] = [d for d in dirs if d not in ('node_modules', '.workbuddy') and d not in sub_roots]
-    if any(root == os.path.join(ROOT, s) or root.startswith(os.path.join(ROOT, s) + os.sep) for s in sub_roots):
-        continue
-    for name in files:
-        if not name.endswith('.js'):
-            continue
-        path = os.path.join(root, name)
-        text = open(path, encoding='utf-8').read()
-        for match in re.finditer(r"require\('([^']+)'\)", text):
-            r = match.group(1)
-            if not r.startswith('.'):
-                continue
-            base = os.path.normpath(os.path.join(root, r))
-            for s in sub_roots:
-                sub_base = os.path.join(ROOT, s)
-                if base == sub_base or base.startswith(sub_base + os.sep):
-                    errors.append('主包引用了分包文件 %s -> %s（微信不允许）' % (rel(path), r))
 
 # ---------- 4. 组件目录四件套 ----------
 comp_root = os.path.join(ROOT, 'components')
@@ -197,11 +172,8 @@ def check_index(index_path, daily_dir, required, label):
                 warnings.append('%s 技术小节 %s 非 5 段' % (d, t.get('name')))
 
 
-check_index(os.path.join(ROOT, 'data', 'index.js'), os.path.join(ROOT, 'data', 'core'),
-            ('meta', 'pool', 'themes', 'lhb', 'prev', 'picks'), '主包')
-for s in sub_roots:
-    check_index(os.path.join(ROOT, s, 'data', 'index.js'), os.path.join(ROOT, s, 'data'),
-                ('tech', 'detail'), '分包 ' + s)
+check_index(os.path.join(ROOT, 'data', 'index.js'), os.path.join(ROOT, 'data', 'daily'),
+            ('meta', 'pool', 'themes', 'lhb', 'prev', 'picks', 'tech', 'detail'), '主包')
 
 # ---------- 8. routes.js 与 app.json 一致性 ----------
 # routes.js 是 app.json 的运行时镜像，跳转预检依赖它；两者不一致会导致误判。
