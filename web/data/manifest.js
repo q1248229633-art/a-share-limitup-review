@@ -1,8 +1,12 @@
 window.REVIEW_MANIFEST = {
-  "updatedAt": "2026-12-10 17:43:58",
+  "updatedAt": "2026-12-11 17:41:08",
   "keep": 15,
-  "latest": "2026-12-10",
+  "latest": "2026-12-11",
   "days": [
+    {
+      "date": "2026-12-11",
+      "file": "data/daily/2026-12-11.js"
+    },
     {
       "date": "2026-12-10",
       "file": "data/daily/2026-12-10.js"

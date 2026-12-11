@@ -6,6 +6,7 @@
 //
 // 主包数据：全部页面共用。
 const days = [
+  '2026-12-11',
   '2026-12-10',
   '2026-12-09',
   '2026-12-08',
@@ -14,6 +15,7 @@ const days = [
 
 // 静态映射：require 路径必须是字面量，交给打包器静态分析
 const loaders = {
+  '2026-12-11': function () { return require('./daily/2026-12-11.js'); },
   '2026-12-10': function () { return require('./daily/2026-12-10.js'); },
   '2026-12-09': function () { return require('./daily/2026-12-09.js'); },
   '2026-12-08': function () { return require('./daily/2026-12-08.js'); },
@@ -22,6 +24,12 @@ const loaders = {
 
 // 摘要：只保留首页时间轴需要的极小字段，不含正文
 const summaries = {
+  "2026-12-11": {
+    "zt": 61,
+    "dt": 12,
+    "seal": "79%（财联社口径）",
+    "amount": "1.71 万亿，放量 469 亿（iFinD 指数成交金额合计 17061.91 亿；财联社口径 1.71 万亿）"
+  },
   "2026-12-10": {
     "zt": 60,
     "dt": 6,
@@ -52,9 +60,9 @@ const summaries = {
 const cache = {}
 
 module.exports = {
-  updatedAt: "2026-12-10 17:43:58",
-  keep: 4,
-  latest: "2026-12-10",
+  updatedAt: "2026-12-11 17:41:08",
+  keep: 5,
+  latest: "2026-12-11",
   days,
   summaries,
   get: function (date) {
