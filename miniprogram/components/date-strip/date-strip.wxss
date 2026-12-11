@@ -1,4 +1,4 @@
-/* 交易日切换条：去掉滚动条 + 轻量胶囊，选中态用主色填充 */
+/* 交易日切换条：自适应铺满屏宽，天数少时均分无滚动，天数多时可滚动且隐藏滚动条 */
 .strip {
   position: relative;
   background: #ffffff;
@@ -8,7 +8,6 @@
 
 .strip-scroll {
   width: 100%;
-  white-space: nowrap;
 }
 
 /* 隐藏 scroll-view 原生滚动条（各端兜底） */
@@ -19,21 +18,26 @@
   color: transparent;
 }
 
+/* width:100% + box-sizing：容器永远等于屏宽，是自适应铺满的关键 */
 .strip-inner {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6rpx;
-  padding: 0 20rpx;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 16rpx;
 }
 
+/* flex:1 1 0 让日期项均分整行；min-width 保证天数变多时不被挤扁，从而触发滚动 */
 .strip-item {
   position: relative;
-  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 120rpx;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 104rpx;
-  padding: 10rpx 16rpx;
+  padding: 10rpx 8rpx;
   border-radius: 12rpx;
   background: transparent;
   transition: transform .2s ease-out, background .2s;
@@ -44,7 +48,7 @@
   transform: translateY(-1rpx);
 }
 
-/* 选中：主色填充胶囊，仅用颜色之外的「填充态」表达，避免只靠颜色区分 */
+/* 选中：主色填充胶囊，用填充态而非仅颜色表达 */
 .strip-item-active {
   background: #1769e0;
   box-shadow: 0 4rpx 12rpx rgba(23, 105, 224, 0.18);
@@ -60,6 +64,7 @@
   color: #4e555e;
   line-height: 1.25;
   letter-spacing: 0.2rpx;
+  white-space: nowrap;
 }
 
 .strip-week {
@@ -67,6 +72,7 @@
   color: #9aa0a8;
   line-height: 1.2;
   margin-top: 3rpx;
+  white-space: nowrap;
 }
 
 .strip-item-active .strip-date {
