@@ -12,6 +12,15 @@
 // 真机上切勿填 127.0.0.1 / localhost（会指向手机自身）。
 var SERVER_BASE = 'https://www.haostock.online/zt-review/data/';
 
+// WorkBuddy 云服务：小程序被第三方平台托管，微信后台无法配置 request 合法域名，
+// 因此外链抓取在真机上会被拦截。云服务走平台自己的通道，不需要域名白名单。
+// 以下为 publicConfig 中可安全下发到前端的公开值（publishableKey 本身无权限）。
+var CLOUD_CONFIG = {
+  endpoint: 'https://mp-api.app.workbuddy.host',
+  publishableKey: 'wbpk_b14dV5qvenNHEvShtGGfAN_nGDTY5qiGBrpAT4aLE3yf3CF7qzAfnRZ',
+  workBuddyOAuthClientId: 'cb_jq6QyEPkOkJXPcpz0JxS_wbapp_b14dV5qvenNHEvShtGGfAN'
+};
+
 // 公共镜像源，作为兜底（任一可用即可）。
 var MIRROR_BASES = [
   'https://raw.githubusercontent.com/q1248229633-art/a-share-limitup-review/main/miniprogram/data/',
@@ -41,6 +50,7 @@ function dailyUrls(date) {
 module.exports = {
   SERVER_BASE: SERVER_BASE,
   MIRROR_BASES: MIRROR_BASES,
+  CLOUD_CONFIG: CLOUD_CONFIG,
   bases: bases,
   manifestUrls: manifestUrls,
   dailyUrls: dailyUrls

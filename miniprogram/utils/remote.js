@@ -6,15 +6,16 @@
 //     启动 → 拉远程清单 → 比对本地已有日期 → 下载缺失的每日数据 → 写入本地缓存
 //     页面读数据时优先用缓存，没有才回退到包内数据。
 //
-// 数据源（按顺序回退，任意一个通即可）：
-//   https://raw.githubusercontent.com/<owner>/<repo>/main/miniprogram/data/...
-//   https://cdn.jsdelivr.net/gh/<owner>/<repo>@main/miniprogram/data/...
+// 数据源优先级：
+//   1) WorkBuddy 云数据库（主通道）——小程序被第三方平台托管，微信后台无法配置
+//      request 合法域名，直连自建域名在真机会被拦截；云服务走平台通道，无需白名单。
+//     表：zt_manifest(id=1: latest, days) / zt_snapshots(trade_date, payload)
+//   2) HTTP 镜像（兜底）：自建服务器 + GitHub Raw + jsDelivr，开发者工具可用。
 //
-// 注意：正式发布的小程序需要在微信后台把域名加入 request 合法域名白名单；
-// 开发者工具可在「详情 → 本地设置 → 不校验合法域名」勾选后直接调试。
-// 拉取失败一律静默降级，继续使用包内数据，保证离线可用。
+// 任一通道失败都静默降级，继续使用包内数据，保证离线可用。
 
 var config = require('./config.js');
+var cloud = require('./cloud.js');
 
 var CACHE_PREFIX = 'zt_snap_';
 var MANIFEST_CACHE = 'zt_remote_manifest';
@@ -76,7 +77,7 @@ function request(url, cb) {
   });
 }
 
-// 依次尝试多个源，任一成功即返回
+// 依次尝试多个 HTTP 源，任一成功即返回
 function requestWithFallback(urls, cb, index) {
   index = index || 0;
   if (index >= urls.length) {
@@ -89,33 +90,41 @@ function requestWithFallback(urls, cb, index) {
   });
 }
 
-// 检查远程是否有本地没有的交易日，有则下载并缓存。
-// 返回 {updated: true, dates: [...]} 表示确实更新了。
-function checkUpdate(knownDates, onDone) {
-  var known = {};
-  (knownDates || []).forEach(function (d) { known[d] = true; });
+// 云数据库单行查询。失败/不可用一律 resolve(null)，由调用方降级。
+function cloudGet(table, columns, field, value) {
+  try {
+    var client = cloud.getCloud();
+    if (!client || !client.database) return Promise.resolve(null);
+    var query = client.database.from(table).select(columns);
+    if (field) query = query.eq(field, value);
+    return query.maybeSingle().then(function (res) {
+      if (!res || res.error) return null;
+      return res.data || null;
+    }).catch(function () { return null; });
+  } catch (e) {
+    return Promise.resolve(null);
+  }
+}
 
+// 通过 HTTP 镜像检查更新（兜底通道，逻辑与原实现一致）
+function checkUpdateHttp(known, onDone) {
   requestWithFallback(config.manifestUrls(), function (err, manifest) {
     if (err || !manifest || !manifest.days || !manifest.days.length) {
-      // 网络不可用 → 静默降级
       if (typeof onDone === 'function') onDone(null);
       return;
     }
     try { wx.setStorageSync(MANIFEST_CACHE, manifest); } catch (e) { }
-
     var missing = manifest.days.filter(function (d) { return !known[d]; });
     if (!missing.length) {
       if (typeof onDone === 'function') onDone({ updated: false, dates: [], latest: manifest.latest });
       return;
     }
-
-    // 逐日下载
     var done = 0;
     var got = [];
     var failed = 0;
     missing.forEach(function (date) {
       requestWithFallback(config.dailyUrls(date), function (err2, text) {
-        var payload = err2 ? null : parseModule(text);
+        var payload = err2 ? null : (typeof text === 'string' ? parseModule(text) : text);
         if (payload && setCached(date, payload)) {
           got.push(date);
         } else {
@@ -123,14 +132,61 @@ function checkUpdate(knownDates, onDone) {
         }
         done++;
         if (done === missing.length) {
-          var state = { latest: manifest.latest, at: Date.now() };
-          try { wx.setStorageSync(STATE_KEY, state); } catch (e) { }
-          if (typeof onDone === 'function') {
-            onDone({ updated: got.length > 0, dates: got, failed: failed, latest: manifest.latest });
-          }
+          finish(got, failed, manifest.latest);
         }
       });
     });
+    function finish(got, failed, latest) {
+      try { wx.setStorageSync(STATE_KEY, { latest: latest, at: Date.now() }); } catch (e) { }
+      if (typeof onDone === 'function') {
+        onDone({ updated: got.length > 0, dates: got, failed: failed, latest: latest });
+      }
+    }
+  });
+}
+
+// 通过云数据库的每日数据拉取（缺失日期逐个查）
+function fetchMissingCloud(missing, latest, onDone) {
+  var done = 0;
+  var got = [];
+  var failed = 0;
+  missing.forEach(function (date) {
+    cloudGet('zt_snapshots', 'trade_date,payload', 'trade_date', date).then(function (row) {
+      var payload = row && row.payload;
+      if (payload && setCached(date, payload)) got.push(date);
+      else failed++;
+      done++;
+      if (done === missing.length) {
+        try { wx.setStorageSync(STATE_KEY, { latest: latest, at: Date.now() }); } catch (e) { }
+        if (typeof onDone === 'function') {
+          onDone({ updated: got.length > 0, dates: got, failed: failed, latest: latest });
+        }
+      }
+    });
+  });
+}
+
+// 检查远程是否有本地没有的交易日，有则下载并缓存。
+// 返回 {updated: true, dates: [...]} 表示确实更新了。
+function checkUpdate(knownDates, onDone) {
+  var known = {};
+  (knownDates || []).forEach(function (d) { known[d] = true; });
+
+  // 主通道：云数据库
+  cloudGet('zt_manifest', 'latest,days', 'id', 1).then(function (m) {
+    if (m && m.days && m.days.length) {
+      var manifest = { latest: m.latest, days: m.days, updatedAt: m.updated_at || '' };
+      try { wx.setStorageSync(MANIFEST_CACHE, manifest); } catch (e) { }
+      var missing = manifest.days.filter(function (d) { return !known[d]; });
+      if (!missing.length) {
+        if (typeof onDone === 'function') onDone({ updated: false, dates: [], latest: manifest.latest });
+        return;
+      }
+      fetchMissingCloud(missing, manifest.latest, onDone);
+      return;
+    }
+    // 云数据库不可用 → 兜底 HTTP
+    checkUpdateHttp(known, onDone);
   });
 }
 

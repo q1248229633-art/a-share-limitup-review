@@ -99,7 +99,8 @@ if os.path.isdir(comp_root):
                 errors.append('组件缺少文件 %s' % rel(os.path.join(cdir, name + '.' + ext)))
 
 # ---------- 5. 浏览器 API 与 require 路径 ----------
-SKIP_DIRS = ('node_modules', '.workbuddy', 'data', 'core')
+# scripts/ 是 Node/Python 工具链（测试、部署、云导入），不进小程序包，不受浏览器 API 约束
+SKIP_DIRS = ('node_modules', '.workbuddy', 'data', 'core', 'scripts')
 for root, dirs, files in os.walk(ROOT):
     dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
     for name in files:
