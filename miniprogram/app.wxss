@@ -83,6 +83,42 @@ button {
   text-decoration: underline;
 }
 
+/* 外链说明条 + 一键复制全部链接 */
+.link-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  background: #eef4fd;
+  border: 1rpx solid #d6e4f8;
+  border-radius: 14rpx;
+  padding: 14rpx 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.link-tip-text {
+  flex: 1;
+  font-size: 22rpx;
+  color: #4a5568;
+  line-height: 1.5;
+}
+
+.link-copy-all {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 20rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+  color: #ffffff;
+  background: #1769e0;
+  border-radius: 10rpx;
+}
+
+.link-copy-all::after {
+  border: none;
+}
+
 .tag {
   display: inline-block;
   margin: 0 12rpx 12rpx 0;
